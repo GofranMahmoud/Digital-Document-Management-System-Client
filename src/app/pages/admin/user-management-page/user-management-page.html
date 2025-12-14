@@ -1,0 +1,239 @@
+<div class="user-management-container">
+  <div class="page-header">
+    <app-back-button />
+    <div>
+      <h1>User Management</h1>
+      <p class="subtitle">Manage all system users (Employees, HR, Admin)</p>
+    </div>
+    <button (click)="openAddUserModal()" class="btn-primary">
+      <span>➕</span>
+      <span>Add New HR</span>
+    </button>
+  </div>
+
+  <!-- Search and Filters -->
+  <div class="filters-section">
+    <div class="search-bar">
+      <input
+        type="text"
+        [(ngModel)]="searchTerm"
+        (keyup.enter)="onSearch()"
+        placeholder="Search by name or email..."
+        class="search-input"
+      />
+      <button (click)="onSearch()" class="btn-search">Search</button>
+      <button (click)="resetSearch()" class="btn-reset">Reset</button>
+    </div>
+
+    <div class="filter-chips">
+      <select [(ngModel)]="selectedRole" (change)="onFilterChange()" class="filter-select">
+        <option [value]="null">All Roles</option>
+        <option [value]="HR">HR</option>
+        <option [value]="Employee">Employee</option>
+        <option [value]="Admin">Admin</option>
+      </select>
+
+      <select [(ngModel)]="selectedDepartment" (change)="onFilterChange()" class="filter-select">
+        <option [value]="null">All Departments</option>
+        <option *ngFor="let dept of allDepartments" [value]="dept.name">{{ dept.name }}</option>
+      </select>
+
+      <button (click)="clearFilters()" class="btn-clear">Clear Filters</button>
+    </div>
+  </div>
+
+  <!-- Error Message -->
+  <div *ngIf="error" class="error-message">
+    {{ error }}
+  </div>
+
+  <!-- Loading State -->
+  <app-loading-spinner *ngIf="isLoading" />
+
+  <!-- Users Table -->
+  <div *ngIf="!isLoading" class="table-container">
+    <table class="users-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Email</th>
+          <th>Role</th>
+          <th>Department</th>
+          <th>Status</th>
+          <th>Last Login</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let user of filteredUsers" class="table-row">
+          <td>
+            <div class="user-name-cell">
+              <div class="user-avatar-small">
+                {{ (user.displayName || user.firstName || 'U').charAt(0).toUpperCase() }}
+              </div>
+              <div>
+                <div class="user-name">{{ user.displayName || `${user.firstName} ${user.lastName}` }}</div>
+                <div class="user-email-small">{{ user.email }}</div>
+              </div>
+            </div>
+          </td>
+          <td>{{ user.email }}</td>
+          <td>
+            <span class="role-badge" [class.role-hr]="user.roleName === 'HR'" [class.role-admin]="user.roleName === 'Admin'">
+              {{ getRoleLabel(user.roleName) }}
+            </span>
+          </td>
+          <td>{{ user.departmentName || 'N/A' }}</td>
+          <td>
+            <span class="status-badge" [class.status-active]="user.isActive" [class.status-inactive]="!user.isActive">
+              {{ user.isActive ? 'Active' : 'Inactive' }}
+            </span>
+          </td>
+          <td>{{ user.lastLoginAt ? (user.lastLoginAt | date:'short') : 'Never' }}</td>
+          <td class="actions-cell">
+            <button (click)="openEditUserModal(user)" class="btn-icon" title="Edit">
+              ✏️
+            </button>
+            <button (click)="toggleUserStatus(user)" class="btn-icon" [title]="user.isActive ? 'Disable' : 'Enable'">
+              {{ user.isActive ? '🔒' : '🔓' }}
+            </button>
+            <button (click)="deleteUser(user)" class="btn-icon btn-delete" title="Delete">
+              🗑️
+            </button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div *ngIf="filteredUsers.length === 0" class="empty-state">
+      <p>No users found</p>
+    </div>
+  </div>
+
+  <!-- User Dialog -->
+  <p-dialog 
+    [(visible)]="showUserModal" 
+    [modal]="true" 
+    [style]="{ width: '600px' }"
+    [header]="isEditUserMode ? 'Edit User' : 'Add New HR User'"
+    [closable]="true"
+    (onHide)="closeUserModal()"
+  >
+    <form (ngSubmit)="saveUser(); $event.preventDefault()" class="user-form-modal">
+        <div class="form-group">
+          <label for="userFormEmail">Email <span class="required">*</span></label>
+          <input
+            type="email"
+            id="userFormEmail"
+            [(ngModel)]="userFormEmail"
+            name="userFormEmail"
+            required
+            class="form-input"
+            placeholder="Enter email address"
+            [disabled]="isEditUserMode"
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="userFormDisplayName">Display Name <span class="required">*</span></label>
+          <input
+            type="text"
+            id="userFormDisplayName"
+            [(ngModel)]="userFormDisplayName"
+            name="userFormDisplayName"
+            required
+            class="form-input"
+            placeholder="Enter display name"
+          />
+        </div>
+
+        <!-- Password field for new users with generate button -->
+        <div class="form-group" *ngIf="!isEditUserMode">
+          <label for="userFormPassword">Password <span class="required">*</span></label>
+          <div class="password-input-container">
+            <input
+              pInputText
+              type="text"
+              id="userFormPassword"
+              [(ngModel)]="userFormPassword"
+              name="userFormPassword"
+              required
+              placeholder="Click Generate Password or enter manually"
+              class="flex-1"
+            />
+            <p-button 
+              icon="pi pi-key" 
+              (onClick)="generatePasswordForUser()" 
+              [text]="true"
+              severity="secondary"
+              title="Generate Password"
+            />
+            <p-button 
+              icon="pi pi-copy" 
+              (onClick)="copyPasswordForUser()" 
+              [disabled]="!userFormPassword"
+              [text]="true"
+              severity="secondary"
+              title="Copy Password"
+            />
+          </div>
+          <p class="password-note" *ngIf="userFormPassword">
+            This password will be sent to the user via email. 
+            They will be required to change it on first login.
+          </p>
+        </div>
+
+        <!-- Edit mode password -->
+        <div class="form-group" *ngIf="isEditUserMode">
+          <label for="userFormPasswordEdit">New Password (leave blank to keep current)</label>
+          <input
+            pInputText
+            type="password"
+            id="userFormPasswordEdit"
+            [(ngModel)]="userFormPassword"
+            name="userFormPasswordEdit"
+            placeholder="Enter new password"
+            class="w-full"
+          />
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="userFormRoleId">Role <span class="required">*</span></label>
+            <select
+              id="userFormRoleId"
+              [(ngModel)]="userFormRoleId"
+              name="userFormRoleId"
+              required
+              class="w-full"
+              style="width: 100%; padding: 0.5rem 0.75rem; border: 1.5px solid #d1d5db; border-radius: 8px;"
+            >
+              <option [value]="null">Select Role</option>
+              <option *ngFor="let role of roles" [value]="role.id">
+                {{ role.name }}
+              </option>
+            </select>
+          </div>
+
+          <div class="form-group" *ngIf="isEditUserMode">
+            <label class="checkbox-label">
+              <input
+                type="checkbox"
+                [(ngModel)]="userFormIsActive"
+                name="userFormIsActive"
+              />
+              <span>Active</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="form-actions" style="display: flex; gap: 12px; justify-content: flex-end; margin-top: 24px;">
+          <p-button label="Cancel" severity="secondary" (onClick)="closeUserModal()" [outlined]="true" />
+          <p-button 
+            [label]="isEditUserMode ? 'Update User' : 'Create User'" 
+            (onClick)="saveUser()"
+          />
+        </div>
+      </form>
+  </p-dialog>
+</div>

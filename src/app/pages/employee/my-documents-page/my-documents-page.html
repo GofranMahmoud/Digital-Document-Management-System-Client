@@ -1,0 +1,135 @@
+<div class="my-documents-container">
+  <div class="form-header">
+    <h1>My Documents</h1>
+  </div>
+
+  <div *ngIf="error" class="error-message">
+    <i class="pi pi-exclamation-circle"></i>
+    <span>{{ error }}</span>
+  </div>
+
+  <div *ngIf="isLoading" class="loading-state">
+    <i class="pi pi-spin pi-spinner" style="font-size: 2rem; color: #348aeb;"></i>
+    <p>Loading documents...</p>
+  </div>
+
+  <div *ngIf="!isLoading && !error" class="documents-form">
+    <!-- Search and Filter Section -->
+    <div class="form-section">
+      <h2>Search & Filter</h2>
+      
+      <div class="form-row">
+        <div class="form-group">
+          <label for="searchTerm">Search Documents</label>
+          <div class="search-input-wrapper">
+            <i class="pi pi-search search-icon"></i>
+            <input
+              type="text"
+              id="searchTerm"
+              [(ngModel)]="searchTerm"
+              name="searchTerm"
+              class="form-input"
+              placeholder="Search by document name or task..."
+            />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="selectedTaskId">Filter by Task</label>
+          <select
+            id="selectedTaskId"
+            [(ngModel)]="selectedTaskId"
+            name="selectedTaskId"
+            class="form-input"
+          >
+            <option [ngValue]="null">All Tasks</option>
+            <option *ngFor="let task of tasks" [ngValue]="task.id">
+              {{ task.title }}
+            </option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-row" *ngIf="searchTerm || selectedTaskId">
+        <div class="form-group">
+          <button
+            (click)="clearFilters()"
+            class="btn-secondary"
+            type="button"
+          >
+            <i class="pi pi-times"></i> Clear Filters
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Documents List Section -->
+    <div class="form-section" *ngIf="filteredDocuments.length > 0">
+      <h2>My Documents</h2>
+      
+      <div *ngFor="let taskId of getTaskKeys()" class="task-group">
+        <h3 class="task-group-title">{{ getTaskTitle(taskId) }}</h3>
+        <div class="documents-grid">
+          <div *ngFor="let doc of groupedDocuments[taskId]" class="document-card">
+            <div class="document-header">
+              <div class="document-icon">
+                <i class="pi pi-file-pdf"></i>
+              </div>
+              <div class="document-info">
+                <h4 class="document-name">{{ doc.fileName }}</h4>
+                <div class="document-meta">
+                  <span class="meta-item">
+                    <i class="pi pi-calendar"></i>
+                    {{ doc.createdAt | date:'short' }}
+                  </span>
+                  <span *ngIf="doc.versionNumber" class="meta-item">
+                    <i class="pi pi-code-branch"></i>
+                    Version {{ doc.versionNumber }}
+                  </span>
+                  <span *ngIf="doc.isCurrent" class="meta-item current-badge">
+                    <i class="pi pi-check-circle"></i>
+                    Current
+                  </span>
+                </div>
+              </div>
+            </div>
+            <div class="document-actions">
+              <button
+                (click)="viewDocument(doc)"
+                class="btn-primary"
+                type="button"
+                title="View Document"
+              >
+                <i class="pi pi-eye"></i>
+                View
+              </button>
+              <button
+                (click)="downloadDocument(doc)"
+                class="btn-secondary"
+                type="button"
+                title="Download Document"
+              >
+                <i class="pi pi-download"></i>
+                Download
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Empty State -->
+    <div *ngIf="filteredDocuments.length === 0 && !isLoading" class="empty-state">
+      <div class="empty-state-content">
+        <i class="pi pi-file" style="font-size: 4rem; color: #9ca3af; margin-bottom: 16px;"></i>
+        <h3>No Documents Found</h3>
+        <p *ngIf="searchTerm || selectedTaskId">
+          No documents match your search criteria. Try adjusting your filters.
+        </p>
+        <p *ngIf="!searchTerm && !selectedTaskId">
+          You haven't uploaded any documents yet. Upload documents from your tasks page.
+        </p>
+      </div>
+    </div>
+  </div>
+</div>

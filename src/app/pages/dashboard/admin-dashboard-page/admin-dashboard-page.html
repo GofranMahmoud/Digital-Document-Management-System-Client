@@ -1,0 +1,66 @@
+<div class="admin-dashboard-container">
+  <div class="dashboard-header">
+    <h1>Admin Dashboard</h1>
+    <p class="subtitle">System overview and management</p>
+  </div>
+
+  <div *ngIf="error" class="error-message">
+    {{ error }}
+  </div>
+
+  <app-loading-spinner *ngIf="isLoading" />
+
+  <div *ngIf="!isLoading && statistics" class="dashboard-content">
+    <!-- Statistics Cards -->
+    <div class="stats-grid">
+      <div class="stat-card stat-card-blue">
+        <div class="stat-icon">👤</div>
+        <div class="stat-content">
+          <div class="stat-value">{{ statistics.totalEmployees }}</div>
+          <div class="stat-label">Total Users</div>
+        </div>
+      </div>
+
+      <div class="stat-card stat-card-green">
+        <div class="stat-icon">🏢</div>
+        <div class="stat-content">
+          <div class="stat-value">{{ totalDepartments }}</div>
+          <div class="stat-label">Total Departments</div>
+        </div>
+      </div>
+
+      <div class="stat-card stat-card-orange">
+        <div class="stat-icon">🧑‍💼</div>
+        <div class="stat-content">
+          <div class="stat-value">{{ totalHR }}</div>
+          <div class="stat-label">Total HR</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="quick-actions">
+      <a routerLink="/admin/users/create" class="action-btn primary">
+        <span>➕</span>
+        <span>Add New HR</span>
+      </a>
+      <a routerLink="/admin/departments/create" class="action-btn primary">
+        <span>➕</span>
+        <span>Add New Department</span>
+      </a>
+      <a routerLink="/admin/users" class="action-btn secondary">
+        <span>👥</span>
+        <span>View All Users</span>
+      </a>
+      <a routerLink="/admin/departments" class="action-btn secondary">
+        <span>🏢</span>
+        <span>View All Departments</span>
+      </a>
+      <a routerLink="/admin/reports" class="action-btn secondary">
+        <span>📊</span>
+        <span>Access Reports</span>
+      </a>
+    </div>
+  </div>
+</div>
+

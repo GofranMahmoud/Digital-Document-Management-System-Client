@@ -1,0 +1,216 @@
+<div class="employee-list-container">
+  <div class="page-header">
+    <h1>Employees</h1>
+    <a routerLink="/employees/create" class="btn-primary">
+      <span>➕</span>
+      <span>Add Employee</span>
+    </a>
+  </div>
+
+  <!-- Search and Filters -->
+  <div class="filters-section">
+    <div class="search-bar">
+      <input
+        type="text"
+        [(ngModel)]="searchTerm"
+        (keyup.enter)="onSearch()"
+        placeholder="Search by name or email..."
+        class="search-input"
+      />
+      <button (click)="onSearch()" class="btn-search">Search</button>
+      <button (click)="resetSearch()" class="btn-reset">Reset</button>
+    </div>
+
+    <div class="filter-chips">
+      <select [(ngModel)]="selectedDepartmentId" (change)="onFilterChange()" class="filter-select">
+        <option [value]="null">All Departments</option>
+        <option *ngFor="let dept of departments" [value]="dept.id">{{ dept.name }}</option>
+      </select>
+
+      <select [(ngModel)]="selectedStatus" (change)="onFilterChange()" class="filter-select">
+        <option [value]="null">All Status</option>
+        <option [value]="1">Onboarding</option>
+        <option [value]="2">Active</option>
+        <option [value]="3">Inactive</option>
+        <option [value]="4">Archived</option>
+      </select>
+
+      <button (click)="clearFilters()" class="btn-clear">Clear Filters</button>
+    </div>
+  </div>
+
+  <!-- Error Message -->
+  <div *ngIf="error" class="error-message">
+    {{ error }}
+  </div>
+
+  <!-- Loading State -->
+  <app-loading-spinner *ngIf="isLoading" />
+
+  <!-- Employee Table -->
+  <div *ngIf="!isLoading && employees.length > 0" class="table-container">
+    <table class="employee-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Email</th>
+          <th>Department</th>
+          <th>Status</th>
+          <th>Hire Date</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let employee of employees" class="table-row">
+          <td>
+            <a [routerLink]="['/employees', employee.id]" class="employee-name-link">
+              {{ employee.firstName }} {{ employee.lastName }}
+            </a>
+          </td>
+          <td>{{ employee.email }}</td>
+          <td>{{ employee.departmentName || 'N/A' }}</td>
+          <td>
+            <app-employee-status-badge [status]="employee.status"></app-employee-status-badge>
+          </td>
+          <td>{{ employee.hireDate | date:'shortDate' }}</td>
+          <td class="actions-cell">
+            <button (click)="showEmployeeDetails(employee)" class="btn-icon" title="View Details">
+              👁️
+            </button>
+            <a [routerLink]="['/employees', employee.id, 'edit']" class="btn-icon" title="Edit">
+              ✏️
+            </a>
+            <button 
+              (click)="toggleEmployeeStatus(employee)" 
+              class="btn-icon"
+              [class.btn-active]="employee.isActive"
+              [class.btn-inactive]="!employee.isActive"
+              [title]="employee.isActive ? 'Deactivate Employee' : 'Activate Employee'"
+            >
+              <span *ngIf="employee.isActive">🔓</span>
+              <span *ngIf="!employee.isActive">🔒</span>
+            </button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+
+    <!-- Pagination -->
+    <div *ngIf="searchResult && searchResult.totalPages > 1" class="pagination">
+      <button
+        (click)="onPageChange(currentPage - 1)"
+        [disabled]="currentPage === 1"
+        class="btn-pagination"
+      >
+        Previous
+      </button>
+      <span class="page-info">
+        Page {{ currentPage }} of {{ totalPages }} ({{ searchResult.totalCount }} total)
+      </span>
+      <button
+        (click)="onPageChange(currentPage + 1)"
+        [disabled]="currentPage >= totalPages"
+        class="btn-pagination"
+      >
+        Next
+      </button>
+    </div>
+  </div>
+
+ 
+</div>
+
+<!-- Employee Details Dialog -->
+<p-dialog 
+  [(visible)]="showEmployeeDialog" 
+  [modal]="true" 
+  [style]="{width: '600px'}"
+  [closable]="true"
+  [draggable]="false"
+  [resizable]="false"
+  header="Employee Details"
+  (onHide)="closeEmployeeDialog()"
+>
+  <div *ngIf="selectedEmployee" class="employee-details-dialog">
+    <div class="detail-section">
+      <h3>Personal Information</h3>
+      <div class="detail-grid">
+        <div class="detail-item">
+          <label>Full Name:</label>
+          <span>{{ selectedEmployee.firstName }} {{ selectedEmployee.secondName }} {{ selectedEmployee.thirdName }} {{ selectedEmployee.lastName }}</span>
+        </div>
+        <div class="detail-item">
+          <label>Email:</label>
+          <span>{{ selectedEmployee.email }}</span>
+        </div>
+        <div class="detail-item">
+          <label>Phone Number:</label>
+          <span>{{ selectedEmployee.phoneNumber || 'N/A' }}</span>
+        </div>
+        <div class="detail-item">
+          <label>Hire Date:</label>
+          <span>{{ selectedEmployee.hireDate | date:'mediumDate' }}</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="detail-section">
+      <h3>Employment Information</h3>
+      <div class="detail-grid">
+        <div class="detail-item">
+          <label>Department:</label>
+          <span>{{ selectedEmployee.departmentName || 'N/A' }}</span>
+        </div>
+        <div class="detail-item">
+          <label>Status:</label>
+          <app-employee-status-badge [status]="selectedEmployee.status"></app-employee-status-badge>
+        </div>
+        <div class="detail-item">
+          <label>Account Status:</label>
+          <span [class.active-text]="selectedEmployee.isActive" [class.inactive-text]="!selectedEmployee.isActive">
+            {{ selectedEmployee.isActive ? 'Active' : 'Inactive' }}
+          </span>
+        </div>
+        <div class="detail-item">
+          <label>Email Confirmed:</label>
+          <span>{{ selectedEmployee.emailConfirmed ? 'Yes' : 'No' }}</span>
+        </div>
+        <div class="detail-item">
+          <label>Phone Confirmed:</label>
+          <span>{{ selectedEmployee.phoneNumberConfirmed ? 'Yes' : 'No' }}</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="detail-section" *ngIf="selectedEmployee.createdAt || selectedEmployee.updatedAt">
+      <h3>System Information</h3>
+      <div class="detail-grid">
+        <div class="detail-item" *ngIf="selectedEmployee.createdAt">
+          <label>Created At:</label>
+          <span>{{ selectedEmployee.createdAt | date:'medium' }}</span>
+        </div>
+        <div class="detail-item" *ngIf="selectedEmployee.updatedAt">
+          <label>Last Updated:</label>
+          <span>{{ selectedEmployee.updatedAt | date:'medium' }}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  <ng-template pTemplate="footer">
+    <div style="display: flex; justify-content: flex-end; gap: 8px;">
+      <p-button 
+        label="Close" 
+        icon="pi pi-times" 
+        (onClick)="closeEmployeeDialog()" 
+        [style]="{'background': '#6B7280', 'border': 'none'}"
+      ></p-button>
+      <p-button 
+        label="Edit" 
+        icon="pi pi-pencil" 
+        (onClick)="closeEmployeeDialog(); router.navigate(['/employees', selectedEmployee?.id, 'edit'])" 
+        [style]="{'background': '#2563EB', 'border': 'none'}"
+      ></p-button>
+    </div>
+  </ng-template>
+</p-dialog>

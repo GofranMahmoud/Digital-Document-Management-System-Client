@@ -1,0 +1,167 @@
+<div class="documents-container">
+  <div class="page-header">
+    <div>
+      <h1>Documents</h1>
+      <p class="subtitle">View all uploaded employee documents, grouped by Employee, Department, and Task</p>
+    </div>
+  </div>
+
+  <div *ngIf="error" class="error-message">
+    <i class="pi pi-exclamation-circle"></i>
+    <span>{{ error }}</span>
+  </div>
+
+  <app-loading-spinner *ngIf="isLoading" />
+
+  <div *ngIf="!isLoading" class="documents-content">
+    <!-- Filters Section -->
+    <div class="filters-section">
+      <div class="search-bar">
+        <input
+          type="text"
+          [(ngModel)]="searchTerm"
+          placeholder="Search by employee name, email, task, or document name..."
+          class="search-input"
+        />
+        <button (click)="resetFilters()" class="btn-reset">Reset</button>
+      </div>
+
+      <div class="filter-row">
+        <select [(ngModel)]="selectedEmployeeId" class="filter-select">
+          <option [value]="null">All Employees</option>
+          <option *ngFor="let emp of allEmployees" [value]="emp.id">
+            {{ emp.firstName }} {{ emp.lastName }}
+          </option>
+        </select>
+
+        <select [(ngModel)]="selectedDepartmentId" class="filter-select">
+          <option [value]="null">All Departments</option>
+          <option *ngFor="let dept of allDepartments" [value]="dept.id">
+            {{ dept.name }}
+          </option>
+        </select>
+
+        <select [(ngModel)]="selectedTaskId" class="filter-select">
+          <option [value]="null">All Tasks</option>
+          <option *ngFor="let task of allTasks" [value]="task.id">
+            {{ task.title }}
+          </option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Documents List -->
+    <div *ngIf="filteredGroupedDocuments.length > 0" class="documents-list">
+      <div *ngFor="let group of filteredGroupedDocuments" class="document-group">
+        <div class="group-header">
+          <div class="group-info">
+            <h3>{{ group.employee.firstName }} {{ group.employee.lastName }}</h3>
+            <div class="group-meta">
+              <span class="meta-item">
+                <i class="pi pi-building"></i>
+                {{ group.department?.name || 'No Department' }}
+              </span>
+              <span class="meta-item">
+                <i class="pi pi-check-square"></i>
+                {{ group.task.title }}
+              </span>
+              <span class="meta-item">
+                <i class="pi pi-file"></i>
+                {{ group.documents.length }} document(s)
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div class="documents-grid">
+          <div *ngFor="let doc of group.documents" class="document-card">
+            <div class="document-header">
+              <div class="document-icon">📄</div>
+              <div class="document-info">
+                <h4>{{ doc.fileName }}</h4>
+                <div class="document-meta">
+                  <span>Version: {{ doc.versionNumber }}</span>
+                  <span *ngIf="doc.createdAt">Uploaded: {{ doc.createdAt | date:'short' }}</span>
+                  <span [class.status-current]="doc.isCurrent" [class.status-old]="!doc.isCurrent">
+                    {{ getDocumentStatus(doc) }}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div class="document-actions">
+              <button (click)="viewDocument(doc)" class="btn-action btn-view" title="Preview PDF">
+                <i class="pi pi-eye"></i> View
+              </button>
+              <button (click)="approveDocument(doc)" class="btn-action btn-approve" title="Approve Document">
+                <i class="pi pi-check"></i> Approve
+              </button>
+              <button (click)="requestReupload(doc)" class="btn-action btn-reupload" title="Request Re-upload">
+                <i class="pi pi-refresh"></i> Re-upload
+              </button>
+              <button (click)="openCommentDialog(doc)" class="btn-action btn-comment" title="Add Comment">
+                <i class="pi pi-comment"></i> Comment
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div *ngIf="filteredGroupedDocuments.length === 0" class="empty-state">
+      <div class="empty-icon">📄</div>
+      <h3>No documents found</h3>
+      <p>Try adjusting your search or filters</p>
+    </div>
+  </div>
+</div>
+
+<!-- PDF Viewer Dialog -->
+<p-dialog
+  [(visible)]="showPdfViewer"
+  [modal]="true"
+  [style]="{width: '90vw', height: '90vh'}"
+  [header]="selectedDocument?.fileName || 'PDF Viewer'"
+  [closable]="true"
+  (onHide)="closePdfViewer()"
+>
+  <div *ngIf="pdfUrl" class="pdf-viewer-container">
+    <iframe [src]="pdfUrl" class="pdf-iframe" frameborder="0"></iframe>
+  </div>
+</p-dialog>
+
+<!-- Comment Dialog -->
+<p-dialog
+  [(visible)]="showCommentDialog"
+  [modal]="true"
+  [style]="{width: '500px'}"
+  header="Add Comment"
+  [closable]="true"
+  (onHide)="closeCommentDialog()"
+>
+  <div *ngIf="commentDocument" class="comment-dialog">
+    <div class="comment-document-info">
+      <strong>{{ commentDocument.fileName }}</strong>
+      <p>Version {{ commentDocument.versionNumber }}</p>
+    </div>
+    <textarea
+      [(ngModel)]="commentText"
+      placeholder="Enter your comment..."
+      rows="5"
+      class="comment-textarea"
+    ></textarea>
+    <div class="comment-actions">
+      <p-button
+        label="Cancel"
+        severity="secondary"
+        (onClick)="closeCommentDialog()"
+        [outlined]="true"
+      ></p-button>
+      <p-button
+        label="Save Comment"
+        (onClick)="saveComment()"
+      ></p-button>
+    </div>
+  </div>
+</p-dialog>
+

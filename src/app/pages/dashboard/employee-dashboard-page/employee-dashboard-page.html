@@ -1,0 +1,104 @@
+<div class="employee-dashboard-container">
+  <div class="dashboard-header">
+    <h1>My Dashboard</h1>
+    <p class="subtitle">Track your onboarding progress and tasks</p>
+  </div>
+
+  <div *ngIf="error" class="error-message">
+    {{ error }}
+  </div>
+
+  <app-loading-spinner *ngIf="isLoading" />
+
+  <div *ngIf="!isLoading && !onboardingReport && !error" class="empty-state">
+    <i class="pi pi-info-circle"></i>
+    <h3>No Data Available</h3>
+    <p>Your onboarding data will appear here once tasks are assigned to you.</p>
+  </div>
+
+  <div *ngIf="!isLoading && onboardingReport" class="dashboard-content">
+    <!-- Progress Card -->
+    <div class="progress-card">
+      <h2>Onboarding Progress</h2>
+      <div class="progress-circle-wrapper">
+        <div class="progress-circle" [style.--progress]="completionPercentage">
+          <svg class="progress-ring" width="200" height="200">
+            <circle
+              class="progress-ring-circle"
+              stroke="#E3F2FD"
+              stroke-width="12"
+              fill="transparent"
+              r="90"
+              cx="100"
+              cy="100"
+            />
+            <circle
+              class="progress-ring-circle progress-ring-circle-fill"
+              stroke="#2196F3"
+              stroke-width="12"
+              fill="transparent"
+              r="90"
+              cx="100"
+              cy="100"
+              [style.stroke-dashoffset]="565 - (565 * completionPercentage) / 100"
+            />
+          </svg>
+          <div class="progress-text">
+            <span class="progress-percentage">{{ completionPercentage }}%</span>
+            <span class="progress-label">Complete</span>
+          </div>
+        </div>
+      </div>
+      <div class="progress-stats">
+        <div class="stat-item">
+          <span class="stat-value">{{ onboardingReport.completedTasks }}</span>
+          <span class="stat-label">Completed</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-value">{{ onboardingReport.pendingTasks }}</span>
+          <span class="stat-label">Pending</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-value">{{ onboardingReport.overdueTasks }}</span>
+          <span class="stat-label">Overdue</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- My Tasks Section -->
+    <div class="tasks-section">
+      <div class="section-header">
+        <h2>My Tasks</h2>
+        <a routerLink="/tasks" class="view-all-link">View All</a>
+      </div>
+
+      <div *ngIf="upcomingTasks.length > 0" class="tasks-list">
+        <div *ngFor="let task of upcomingTasks" class="task-item">
+          <div class="task-icon">
+            <i class="pi pi-check-square"></i>
+          </div>
+          <div class="task-content">
+            <h3>
+              <a [routerLink]="['/tasks', task.id]">{{ task.title }}</a>
+            </h3>
+            <p *ngIf="task.description" class="task-description">{{ task.description }}</p>
+            <div class="task-meta">
+              <span *ngIf="task.dueDate" class="due-date">
+                <i class="pi pi-calendar"></i>
+                Due: {{ task.dueDate | date:'shortDate' }}
+              </span>
+              <span class="task-status" [class.status-pending]="task.status === 1" [class.status-inprogress]="task.status === 2">
+                {{ task.status === 1 ? 'Pending' : task.status === 2 ? 'In Progress' : 'Completed' }}
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div *ngIf="upcomingTasks.length === 0" class="empty-tasks">
+        <i class="pi pi-check-circle"></i>
+        <p>No upcoming tasks</p>
+      </div>
+    </div>
+  </div>
+</div>

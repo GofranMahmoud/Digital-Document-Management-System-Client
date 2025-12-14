@@ -1,0 +1,196 @@
+<div class="reports-container">
+  <div class="page-header">
+    <div>
+      <h1>System Reports</h1>
+      <p class="subtitle">View system-wide statistics and analytics</p>
+    </div>
+    <div class="header-actions">
+    </div>
+  </div>
+
+  <div *ngIf="error" class="error-message">
+    {{ error }}
+  </div>
+
+  <app-loading-spinner *ngIf="isLoading" />
+
+  <div *ngIf="!isLoading" class="reports-content">
+    <!-- Show message if no data -->
+    <div *ngIf="totalUsers === 0 && totalDepartments === 0 && departmentBreakdown.length === 0" class="empty-state">
+      <div class="empty-icon">📊</div>
+      <h3>No Data Available</h3>
+      <p>Reports will appear here once there is data in the system.</p>
+    </div>
+    <!-- User Reports -->
+    <div class="report-section">
+      <h2>User Reports</h2>
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-icon">👤</div>
+          <div class="stat-content">
+            <div class="stat-value">{{ totalUsers }}</div>
+            <div class="stat-label">Total Users</div>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon">🧑‍💼</div>
+          <div class="stat-content">
+            <div class="stat-value">{{ totalHR }}</div>
+            <div class="stat-label">Total HR</div>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon">👥</div>
+          <div class="stat-content">
+            <div class="stat-value">{{ totalEmployees }}</div>
+            <div class="stat-label">Total Employees</div>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon">🏢</div>
+          <div class="stat-content">
+            <div class="stat-value">{{ totalDepartments }}</div>
+            <div class="stat-label">Total Departments</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Role Breakdown -->
+    <div class="report-section">
+      <h2>Role Breakdown</h2>
+      <div class="breakdown-list">
+        <div *ngFor="let item of roleBreakdown" class="breakdown-item">
+          <div class="breakdown-label">{{ item.role }}</div>
+          <div class="breakdown-value">{{ item.count }}</div>
+        </div>
+        <div *ngIf="roleBreakdown.length === 0" class="empty-state">
+          <p>No role data available</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Department Overview -->
+    <div class="report-section">
+      <h2>Department Overview</h2>
+      <div class="breakdown-list">
+        <div *ngFor="let dept of departmentBreakdown" class="breakdown-item">
+          <div class="breakdown-info">
+            <div class="breakdown-label">{{ dept.name }}</div>
+            <div class="breakdown-meta">{{ dept.count }} employees</div>
+          </div>
+          <div class="breakdown-progress">
+            <div class="progress-bar">
+              <div class="progress-fill" [style.width.%]="dept.completionPercentage"></div>
+            </div>
+            <div class="breakdown-value">{{ dept.completionPercentage }}%</div>
+          </div>
+        </div>
+        <div *ngIf="departmentBreakdown.length === 0" class="empty-state">
+          <p>No departments found</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Task Progress Per Employee -->
+    <div class="report-section">
+      <h2>Task Progress Per Employee</h2>
+      <div class="task-progress-list">
+        <div *ngFor="let progress of employeeTaskProgress" class="task-progress-item">
+          <div class="progress-employee">
+            <div class="employee-name">{{ progress.employee.firstName }} {{ progress.employee.lastName }}</div>
+            <div class="employee-email">{{ progress.employee.email }}</div>
+          </div>
+          <div class="progress-stats">
+            <div class="stat-item">
+              <span class="stat-label">Completed:</span>
+              <span class="stat-value completed">{{ progress.completed }}</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">Pending:</span>
+              <span class="stat-value pending">{{ progress.pending }}</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">Total:</span>
+              <span class="stat-value">{{ progress.total }}</span>
+            </div>
+          </div>
+          <div class="progress-percentage">
+            <div class="progress-bar">
+              <div class="progress-fill" [style.width.%]="progress.completionPercentage"></div>
+            </div>
+            <span>{{ progress.completionPercentage }}%</span>
+          </div>
+        </div>
+        <div *ngIf="employeeTaskProgress.length === 0" class="empty-state">
+          <p>No task progress data available</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Document Status -->
+    <div class="report-section">
+      <h2>Document Status</h2>
+      <div class="document-status-grid">
+        <div class="status-card approved">
+          <div class="status-icon">✓</div>
+          <div class="status-content">
+            <div class="status-value">{{ documentStatus.approved }}</div>
+            <div class="status-label">Approved</div>
+          </div>
+        </div>
+        <div class="status-card pending">
+          <div class="status-icon">⏳</div>
+          <div class="status-content">
+            <div class="status-value">{{ documentStatus.pending }}</div>
+            <div class="status-label">Pending</div>
+          </div>
+        </div>
+        <div class="status-card reupload">
+          <div class="status-icon">🔄</div>
+          <div class="status-content">
+            <div class="status-value">{{ documentStatus.reuploadRequested }}</div>
+            <div class="status-label">Re-upload Requested</div>
+          </div>
+        </div>
+        <div class="status-card missing">
+          <div class="status-icon">❌</div>
+          <div class="status-content">
+            <div class="status-value">{{ documentStatus.missing }}</div>
+            <div class="status-label">Missing</div>
+          </div>
+        </div>
+      </div>
+      <div class="document-total">
+        <strong>Total Documents: {{ documentStatus.total }}</strong>
+      </div>
+    </div>
+
+    <!-- Activity Reports -->
+    <div class="report-section" *ngIf="statistics">
+      <h2>Activity Reports</h2>
+      <div class="activity-stats">
+        <div class="activity-item">
+          <div class="activity-label">Total Tasks</div>
+          <div class="activity-value">{{ statistics.totalTasks }}</div>
+        </div>
+        <div class="activity-item">
+          <div class="activity-label">Completed Tasks</div>
+          <div class="activity-value completed">{{ statistics.completedTasks }}</div>
+        </div>
+        <div class="activity-item">
+          <div class="activity-label">Pending Tasks</div>
+          <div class="activity-value pending">{{ statistics.pendingTasks }}</div>
+        </div>
+        <div class="activity-item">
+          <div class="activity-label">Overdue Tasks</div>
+          <div class="activity-value overdue">{{ statistics.overdueTasks }}</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+

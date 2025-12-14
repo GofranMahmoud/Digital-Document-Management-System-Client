@@ -1,0 +1,123 @@
+<div class="task-form-container">
+  <div class="form-header">
+    <h1>{{ isEditMode ? 'Edit Task' : 'Create New Task' }}</h1>
+    <button (click)="cancel()" class="btn-cancel">Cancel</button>
+  </div>
+
+  <div *ngIf="error" class="error-message">
+    <i class="pi pi-exclamation-circle"></i>
+    <span>{{ error }}</span>
+  </div>
+
+  <div *ngIf="success" class="success-message">
+    <i class="pi pi-check-circle"></i>
+    <span>{{ success }}</span>
+  </div>
+
+  <form (ngSubmit)="onSubmit()" class="task-form">
+    <div class="form-section">
+      <h2>Task Assignment</h2>
+      
+      <div class="form-row">
+        <div class="form-group">
+          <label for="employeeId">Employee <span class="required">*</span></label>
+          <select
+            id="employeeId"
+            [(ngModel)]="employeeId"
+            name="employeeId"
+            required
+            class="form-input"
+            [disabled]="isEditMode"
+          >
+            <option [value]="null">Select Employee</option>
+            <option *ngFor="let employee of employees" [value]="employee.id">
+              {{ employee.firstName }} {{ employee.lastName }} ({{ employee.email }})
+            </option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="taskTemplateId">Task Template <span class="required">*</span></label>
+          <select
+            id="taskTemplateId"
+            [(ngModel)]="taskTemplateId"
+            name="taskTemplateId"
+            required
+            class="form-input"
+            (change)="onTemplateChange()"
+            [disabled]="isEditMode"
+          >
+            <option [value]="null">Select Task Template</option>
+            <option *ngFor="let template of taskTemplates" [value]="template.id">
+              {{ template.name }}
+            </option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="form-section">
+      <h2>Task Details</h2>
+      
+      <div class="form-group">
+        <label for="title">Task Title <span class="required">*</span></label>
+        <input
+          type="text"
+          id="title"
+          [(ngModel)]="title"
+          name="title"
+          required
+          class="form-input"
+          placeholder="Enter task title"
+        />
+      </div>
+
+      <div class="form-group">
+        <label for="description">Description</label>
+        <textarea
+          id="description"
+          [(ngModel)]="description"
+          name="description"
+          class="form-input"
+          rows="4"
+          placeholder="Enter task description"
+        ></textarea>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="dueDate">Due Date</label>
+          <input
+            type="date"
+            id="dueDate"
+            [(ngModel)]="dueDate"
+            name="dueDate"
+            class="form-input"
+          />
+        </div>
+
+        <div class="form-group" *ngIf="isEditMode">
+          <label for="status">Status</label>
+          <select
+            id="status"
+            [(ngModel)]="status"
+            name="status"
+            class="form-input"
+          >
+            <option *ngFor="let option of statusOptions" [value]="option.value">
+              {{ option.label }}
+            </option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <button type="button" (click)="cancel()" class="btn-secondary">Cancel</button>
+      <button type="submit" [disabled]="isSaving" class="btn-primary">
+        <span *ngIf="!isSaving">{{ isEditMode ? 'Update' : 'Create' }} Task</span>
+        <span *ngIf="isSaving">Saving...</span>
+      </button>
+    </div>
+  </form>
+</div>

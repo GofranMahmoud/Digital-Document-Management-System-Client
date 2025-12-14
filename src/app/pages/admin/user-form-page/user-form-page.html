@@ -1,0 +1,135 @@
+<div class="user-form-container">
+  <div class="form-header">
+    <button (click)="cancel()" class="btn-back">
+      <span>←</span>
+      <span>Back</span>
+    </button>
+    <h1>{{ isEditMode ? 'Edit User' : 'Add New HR User' }}</h1>
+  </div>
+
+  <div *ngIf="isLoading" class="loading-state">
+    <p>Loading...</p>
+  </div>
+
+  <form *ngIf="!isLoading" (ngSubmit)="onSubmit()" class="user-form">
+    <div class="form-section">
+      <h2>User Information</h2>
+      
+      <div class="form-group">
+        <label for="email">Email <span class="required">*</span></label>
+        <input
+          type="email"
+          id="email"
+          [(ngModel)]="email"
+          name="email"
+          required
+          class="form-input"
+          placeholder="Enter email address"
+          [disabled]="isEditMode"
+        />
+      </div>
+
+      <div class="form-group">
+        <label for="displayName">Display Name <span class="required">*</span></label>
+        <input
+          type="text"
+          id="displayName"
+          [(ngModel)]="displayName"
+          name="displayName"
+          required
+          class="form-input"
+          placeholder="Enter display name"
+        />
+      </div>
+
+      <!-- Password field for new users with generate button -->
+      <div class="form-group" *ngIf="!isEditMode">
+        <label for="password">Password <span class="required">*</span></label>
+        <div class="password-input-container">
+          <input
+            type="text"
+            id="password"
+            [(ngModel)]="password"
+            (input)="onPasswordInput()"
+            name="password"
+            required
+            class="form-input password-input"
+            placeholder="Click Generate Password or enter manually"
+          />
+          <button 
+            type="button" 
+            (click)="generatePassword()" 
+            class="btn-generate-password"
+            title="Generate Password"
+          >
+            <span>🔑</span>
+          </button>
+          <button 
+            type="button" 
+            (click)="copyPassword()" 
+            class="btn-copy-password"
+            [disabled]="!password"
+            title="Copy Password"
+          >
+            <span>📋</span>
+          </button>
+        </div>
+        <p class="password-note" *ngIf="password">
+          This password will be sent to the user via email. 
+          They will be required to change it on first login.
+        </p>
+      </div>
+
+      <!-- Edit mode password -->
+      <div class="form-group" *ngIf="isEditMode">
+        <label for="password">New Password (leave blank to keep current)</label>
+        <input
+          type="password"
+          id="password"
+          [(ngModel)]="password"
+          name="password"
+          class="form-input"
+          placeholder="Enter new password"
+        />
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="roleId">Role <span class="required">*</span></label>
+          <select
+            id="roleId"
+            [(ngModel)]="roleId"
+            name="roleId"
+            required
+            class="form-input"
+          >
+            <option [value]="null">Select Role</option>
+            <option *ngFor="let role of roles" [value]="role.id">
+              {{ role.name }}
+            </option>
+          </select>
+        </div>
+
+        <div class="form-group" *ngIf="isEditMode">
+          <label class="checkbox-label">
+            <input
+              type="checkbox"
+              [(ngModel)]="isActive"
+              name="isActive"
+            />
+            <span>Active</span>
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <button type="button" (click)="cancel()" class="btn-secondary">Cancel</button>
+      <button type="submit" [disabled]="isSaving" class="btn-primary">
+        <span *ngIf="!isSaving">{{ isEditMode ? 'Update' : 'Create' }} User</span>
+        <span *ngIf="isSaving">Saving...</span>
+      </button>
+    </div>
+  </form>
+</div>
+

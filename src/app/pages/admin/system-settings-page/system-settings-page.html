@@ -1,0 +1,226 @@
+<div class="system-settings-container">
+  <div class="page-header">
+    <div>
+      <h1>System Settings</h1>
+      <p class="subtitle">General system configuration</p>
+    </div>
+  </div>
+
+  <div *ngIf="error" class="error-message">
+    {{ error }}
+  </div>
+
+  <div *ngIf="success" class="success-message">
+    {{ success }}
+  </div>
+
+  <div class="settings-sections">
+    <!-- Email Settings -->
+    <div class="settings-section">
+      <div class="section-header">
+        <h2>Email Settings</h2>
+        <p class="section-description">Configure email notifications</p>
+      </div>
+
+      <form (ngSubmit)="saveEmailSettings()" class="settings-form">
+        <div class="form-row">
+          <div class="form-group">
+            <label for="smtpServer">SMTP Server</label>
+            <input
+              type="text"
+              id="smtpServer"
+              [(ngModel)]="smtpServer"
+              name="smtpServer"
+              class="form-input"
+              placeholder="smtp.example.com"
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="smtpPort">SMTP Port</label>
+            <input
+              type="number"
+              id="smtpPort"
+              [(ngModel)]="smtpPort"
+              name="smtpPort"
+              class="form-input"
+            />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="smtpUsername">SMTP Username</label>
+            <input
+              type="text"
+              id="smtpUsername"
+              [(ngModel)]="smtpUsername"
+              name="smtpUsername"
+              class="form-input"
+              placeholder="your-email@example.com"
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="smtpPassword">SMTP Password</label>
+            <input
+              type="password"
+              id="smtpPassword"
+              [(ngModel)]="smtpPassword"
+              name="smtpPassword"
+              class="form-input"
+              placeholder="••••••••"
+            />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="fromEmail">From Email</label>
+          <input
+            type="email"
+            id="fromEmail"
+            [(ngModel)]="fromEmail"
+            name="fromEmail"
+            class="form-input"
+            placeholder="noreply@example.com"
+          />
+        </div>
+
+        <div class="form-group">
+          <label class="checkbox-label">
+            <input
+              type="checkbox"
+              [(ngModel)]="enableNotifications"
+              name="enableNotifications"
+            />
+            <span>Enable Email Notifications</span>
+          </label>
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" [disabled]="isLoading" class="btn-primary">
+            Save Email Settings
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Storage Settings -->
+    <div class="settings-section">
+      <div class="section-header">
+        <h2>Storage Settings</h2>
+        <p class="section-description">Configure file storage and backup</p>
+      </div>
+
+      <form (ngSubmit)="saveStorageSettings()" class="settings-form">
+        <div class="form-group">
+          <label for="storageType">Storage Type</label>
+          <select
+            id="storageType"
+            [(ngModel)]="storageType"
+            name="storageType"
+            class="form-input"
+          >
+            <option value="local">Local Storage</option>
+            <option value="azure">Azure Blob Storage</option>
+            <option value="aws">AWS S3</option>
+          </select>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="maxFileSize">Max File Size (MB)</label>
+            <input
+              type="number"
+              id="maxFileSize"
+              [(ngModel)]="maxFileSize"
+              name="maxFileSize"
+              class="form-input"
+              min="1"
+              max="100"
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="allowedFileTypes">Allowed File Types</label>
+            <input
+              type="text"
+              id="allowedFileTypes"
+              [(ngModel)]="allowedFileTypes"
+              name="allowedFileTypes"
+              class="form-input"
+              placeholder="pdf,doc,docx"
+            />
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" [disabled]="isLoading" class="btn-primary">
+            Save Storage Settings
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <!-- PDF Settings -->
+    <div class="settings-section">
+      <div class="section-header">
+        <h2>PDF Settings</h2>
+        <p class="section-description">Configure PDF templates and generation</p>
+      </div>
+
+      <form (ngSubmit)="savePdfSettings()" class="settings-form">
+        <div class="form-group">
+          <label for="pdfTemplate">PDF Template</label>
+          <select
+            id="pdfTemplate"
+            [(ngModel)]="pdfTemplate"
+            name="pdfTemplate"
+            class="form-input"
+          >
+            <option value="default">Default Template</option>
+            <option value="modern">Modern Template</option>
+            <option value="classic">Classic Template</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="companyName">Company Name</label>
+          <input
+            type="text"
+            id="companyName"
+            [(ngModel)]="companyName"
+            name="companyName"
+            class="form-input"
+            placeholder="Your Company Name"
+          />
+        </div>
+
+        <div class="form-group">
+          <label class="checkbox-label">
+            <input
+              type="checkbox"
+              [(ngModel)]="includeLogo"
+              name="includeLogo"
+            />
+            <span>Include Company Logo in PDF Reports</span>
+          </label>
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" [disabled]="isLoading" class="btn-primary">
+            Save PDF Settings
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Save All Button -->
+    <div class="save-all-section">
+      <button (click)="saveAllSettings()" class="btn-primary btn-save-all">
+        Save All Settings
+      </button>
+    </div>
+  </div>
+</div>
+

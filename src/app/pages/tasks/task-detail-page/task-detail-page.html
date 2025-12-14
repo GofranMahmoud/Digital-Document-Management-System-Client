@@ -1,0 +1,287 @@
+<div class="task-form-container">
+  <app-loading-spinner [visible]="isLoading" message="Loading task..." />
+  
+  <div class="form-header">
+    <div class="header-left">
+      <button (click)="goBack()" class="btn-back">
+        <span>←</span>
+        <span>Back</span>
+      </button>
+      <h1>Task Details</h1>
+    </div>
+    <div class="header-actions" *ngIf="task && !isLoading">
+      <button *ngIf="canEdit()" [routerLink]="['/tasks', task.id, 'edit']" class="btn-secondary">
+        <span>✏️</span>
+        <span>Edit</span>
+      </button>
+      <button *ngIf="canDelete()" (click)="deleteTask()" class="btn-danger">
+        <span>🗑️</span>
+        <span>Delete</span>
+      </button>
+    </div>
+  </div>
+
+  <div *ngIf="error" class="error-message">
+    <i class="pi pi-exclamation-circle"></i>
+    <span>{{ error }}</span>
+    <button (click)="loadTask()" class="btn-retry" style="margin-left: 12px; padding: 6px 12px; background: #348aeb; color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 13px;">
+      Retry
+    </button>
+  </div>
+
+  <!-- Empty State -->
+  <div *ngIf="!isLoading && !task && !error" class="empty-state">
+    <div class="empty-icon">📋</div>
+    <h3>Task Not Found</h3>
+    <p>The task you're looking for doesn't exist or has been deleted.</p>
+    <button (click)="goBack()" class="btn-secondary">Go Back to Tasks</button>
+  </div>
+
+  <div *ngIf="!isLoading && task" class="task-form">
+    <!-- Task Information Section -->
+    <div class="form-section">
+      <h2>Task Information</h2>
+      
+      <div class="form-row">
+        <div class="form-group">
+          <label>Employee</label>
+          <div class="form-display">{{ task.employeeName }}</div>
+        </div>
+
+        <div class="form-group">
+          <label>Task Template</label>
+          <div class="form-display">{{ task.taskTemplateName }}</div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Task Title</label>
+        <div class="form-display form-display-title">{{ task.title }}</div>
+      </div>
+
+      <div class="form-group" *ngIf="task.description">
+        <label>Description</label>
+        <div class="form-display form-display-description">{{ task.description }}</div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Due Date</label>
+          <div class="form-display">
+            <span *ngIf="task.dueDate">{{ task.dueDate | date:'shortDate' }}</span>
+            <span *ngIf="!task.dueDate" class="text-muted">No due date</span>
+            <span *ngIf="isOverdue()" class="overdue-badge">OVERDUE</span>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Status</label>
+          <div class="form-display">
+            <app-task-status-badge [status]="task.status"></app-task-status-badge>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-row" *ngIf="task.completedAt">
+        <div class="form-group">
+          <label>Completed At</label>
+          <div class="form-display">{{ task.completedAt | date:'short' }}</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Documents Section -->
+    <div class="form-section">
+      <div class="section-header-row">
+        <h2>Documents</h2>
+        <button 
+          *ngIf="canUploadDocument()" 
+          (click)="showUploadDialog = true" 
+          class="btn-primary btn-small"
+        >
+          <span>📄</span>
+          <span>Upload Document</span>
+        </button>
+      </div>
+
+      <div *ngIf="isLoadingDocuments" class="loading-documents">
+        <p>Loading documents...</p>
+      </div>
+
+      <div *ngIf="!isLoadingDocuments && documents.length > 0" class="documents-list">
+        <div *ngFor="let doc of documents" class="document-item">
+          <div class="document-info">
+            <div class="document-icon">📄</div>
+            <div class="document-details">
+              <div class="document-name">{{ doc.fileName }}</div>
+              <div class="document-meta">
+                <span>Version {{ doc.versionNumber }}</span>
+                <span *ngIf="doc.isCurrent" class="current-badge">Current</span>
+                <span *ngIf="doc.createdAt">{{ doc.createdAt | date:'short' }}</span>
+              </div>
+            </div>
+          </div>
+          <button (click)="downloadDocument(doc)" class="btn-icon" title="Download">
+            ⬇️
+          </button>
+        </div>
+      </div>
+
+      <div *ngIf="!isLoadingDocuments && documents.length === 0" class="empty-documents">
+        <p>No documents uploaded yet.</p>
+      </div>
+    </div>
+
+    <!-- Actions Section -->
+    <div class="form-section" *ngIf="task.status !== TaskStatus.Canceled">
+      <h2>Actions</h2>
+      
+      <div class="action-buttons">
+        <button 
+          *ngIf="canMarkComplete()" 
+          (click)="showCompleteDialog = true" 
+          class="btn-action btn-complete"
+        >
+          <span>✓</span>
+          <span>Mark as Completed</span>
+        </button>
+
+        <button 
+          *ngIf="canReopen()" 
+          (click)="showReopenDialog = true" 
+          class="btn-action btn-reopen"
+        >
+          <span>🔄</span>
+          <span>Reopen Task</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Upload Document Dialog -->
+<p-dialog 
+  [(visible)]="showUploadDialog" 
+  [modal]="true" 
+  [style]="{width: '500px'}"
+  [closable]="true"
+  [draggable]="false"
+  [resizable]="false"
+  header="Upload Document"
+  (onHide)="showUploadDialog = false; selectedFile = null"
+>
+  <div class="dialog-content">
+    <div class="form-group">
+      <label for="fileInput">Select PDF File</label>
+      <input
+        type="file"
+        id="fileInput"
+        accept=".pdf"
+        (change)="onFileSelected($event)"
+        class="form-input"
+      />
+      <small class="form-hint">Only PDF files are allowed. Maximum file size: 10MB</small>
+      <div *ngIf="selectedFile" class="selected-file">
+        <span>Selected: {{ selectedFile.name }}</span>
+        <span class="file-size">({{ (selectedFile.size / 1024 / 1024).toFixed(2) }} MB)</span>
+      </div>
+    </div>
+  </div>
+  <ng-template pTemplate="footer">
+    <p-button 
+      label="Cancel" 
+      icon="pi pi-times" 
+      (onClick)="showUploadDialog = false; selectedFile = null" 
+      [outlined]="true"
+    ></p-button>
+    <p-button 
+      label="Upload" 
+      icon="pi pi-upload" 
+      (onClick)="uploadDocument()"
+      [disabled]="!selectedFile || isUploading"
+      [loading]="isUploading"
+    ></p-button>
+  </ng-template>
+</p-dialog>
+
+<!-- Complete Task Dialog -->
+<p-dialog 
+  [(visible)]="showCompleteDialog" 
+  [modal]="true" 
+  [style]="{width: '500px'}"
+  [closable]="true"
+  [draggable]="false"
+  [resizable]="false"
+  header="Complete Task"
+  (onHide)="showCompleteDialog = false; completeNotes = ''"
+>
+  <div class="dialog-content">
+    <p>Are you sure you want to mark this task as completed?</p>
+    <div class="form-group">
+      <label for="completeNotes">Notes (Optional)</label>
+      <textarea
+        id="completeNotes"
+        [(ngModel)]="completeNotes"
+        rows="4"
+        placeholder="Add any notes about completing this task..."
+        class="form-textarea"
+      ></textarea>
+      <small class="form-hint">Optional: Add notes about the completion of this task.</small>
+    </div>
+  </div>
+  <ng-template pTemplate="footer">
+    <p-button 
+      label="Cancel" 
+      icon="pi pi-times" 
+      (onClick)="showCompleteDialog = false; completeNotes = ''" 
+      [outlined]="true"
+    ></p-button>
+    <p-button 
+      label="Complete Task" 
+      icon="pi pi-check" 
+      (onClick)="markAsCompleted()"
+      [style]="{'background': '#16a34a', 'border': 'none'}"
+    ></p-button>
+  </ng-template>
+</p-dialog>
+
+<!-- Reopen Task Dialog -->
+<p-dialog 
+  [(visible)]="showReopenDialog" 
+  [modal]="true" 
+  [style]="{width: '500px'}"
+  [closable]="true"
+  [draggable]="false"
+  [resizable]="false"
+  header="Reopen Task"
+  (onHide)="showReopenDialog = false; reopenReason = ''"
+>
+  <div class="dialog-content">
+    <p>Are you sure you want to reopen this task?</p>
+    <div class="form-group">
+      <label for="reopenReason">Reason (Optional)</label>
+      <textarea
+        id="reopenReason"
+        [(ngModel)]="reopenReason"
+        rows="4"
+        placeholder="Add a reason for reopening this task..."
+        class="form-textarea"
+      ></textarea>
+      <small class="form-hint">Optional: Add a reason for reopening this task.</small>
+    </div>
+  </div>
+  <ng-template pTemplate="footer">
+    <p-button 
+      label="Cancel" 
+      icon="pi pi-times" 
+      (onClick)="showReopenDialog = false; reopenReason = ''" 
+      [outlined]="true"
+    ></p-button>
+    <p-button 
+      label="Reopen Task" 
+      icon="pi pi-refresh" 
+      (onClick)="reopenTask()"
+      [style]="{'background': '#f59e0b', 'border': 'none'}"
+    ></p-button>
+  </ng-template>
+</p-dialog>

@@ -1,0 +1,102 @@
+<div class="login-page">
+  <!-- Modern Gradient Background -->
+  <div class="login-background">
+    <div class="gradient-orb orb-1"></div>
+    <div class="gradient-orb orb-2"></div>
+    <div class="gradient-orb orb-3"></div>
+    <div class="grid-pattern"></div>
+  </div>
+
+
+  <!-- Login Card -->
+  <div class="login-card">
+    <div class="card-header">
+      <div class="welcome-section">
+        <h1>Welcome Back</h1>
+        <p class="subtitle">Digital Document & Onboarding Portal</p>
+        <p class="subtitle-secondary">Sign in to continue to your dashboard</p>
+      </div>
+    </div>
+
+    <form (ngSubmit)="login()" class="login-form">
+      <!-- Email Field -->
+      <div class="form-group">
+        <label class="form-label">Email Address</label>
+        <div class="input-wrapper">
+          <i class="pi pi-envelope input-icon"></i>
+          <input
+            type="email"
+            [(ngModel)]="email"
+            name="email"
+            placeholder="Enter your email"
+            class="form-input"
+            required
+            [disabled]="isLoading"
+          />
+        </div>
+      </div>
+
+      <!-- Password Field -->
+      <div class="form-group">
+        <label class="form-label">Password</label>
+        <div class="input-wrapper">
+          <i class="pi pi-lock input-icon"></i>
+          <input
+            [type]="showPassword ? 'text' : 'password'"
+            [(ngModel)]="password"
+            name="password"
+            placeholder="Enter your password"
+            class="form-input"
+            required
+            [disabled]="isLoading"
+          />
+          <button
+            type="button"
+            (click)="togglePasswordVisibility()"
+            class="password-toggle"
+            [disabled]="isLoading"
+            tabindex="-1"
+          >
+            <i [class]="showPassword ? 'pi pi-eye-slash' : 'pi pi-eye'"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Remember Me -->
+      <div class="form-options">
+        <label class="remember-me">
+          <input type="checkbox" />
+          <span>Remember me</span>
+        </label>
+      </div>
+
+      <!-- Error Message -->
+      <div *ngIf="errorMessage" class="error-message">
+        <i class="pi pi-exclamation-circle"></i>
+        <span>{{ errorMessage }}</span>
+      </div>
+
+      <!-- Submit Button -->
+      <button
+        type="submit"
+        class="submit-button"
+        [disabled]="isLoading"
+      >
+        <span *ngIf="!isLoading">
+          <i class="pi pi-sign-in"></i>
+          Sign In
+        </span>
+        <span *ngIf="isLoading">
+          <i class="pi pi-spin pi-spinner"></i>
+          Signing in...
+        </span>
+      </button>
+
+      <!-- Sign Up Link -->
+      <div class="signup-link">
+        <span>Don't have an account?</span>
+        <a href="#">Contact Administrator</a>
+      </div>
+    </form>
+  </div>
+</div>

@@ -1,0 +1,94 @@
+<app-toast />
+<div class="app-layout-container">
+  <!-- Sidebar -->
+  <aside class="sidebar" [class.hidden]="!sidebarVisible" [class.sidebar-collapsed]="sidebarVisible && sidebarCollapsed">
+    <div class="sidebar-header">
+      <div class="logo">
+        <!-- <div class="logo-icon">📋</div> -->
+        <div class="logo-text" *ngIf="sidebarVisible && !sidebarCollapsed">
+          <h2>Digital Document & Onboarding Portal</h2>
+        </div>
+      </div>
+      <button class="sidebar-toggle" (click)="toggleSidebar()" *ngIf="sidebarVisible">
+        <!-- <i class="pi pi-angle-left"></i> -->
+      </button>
+    </div>
+
+    <nav class="sidebar-nav">
+      <a
+        *ngFor="let item of filteredMenuItems"
+        [routerLink]="item.route"
+        routerLinkActive="active"
+        [routerLinkActiveOptions]="{exact: false}"
+        class="nav-item"
+      >
+        <i [class]="item.icon"></i>
+        <span *ngIf="sidebarVisible && !sidebarCollapsed">{{ item.label }}</span>
+      </a>
+    </nav>
+
+    <div class="sidebar-footer" *ngIf="sidebarVisible && !sidebarCollapsed">
+      <div class="user-info">
+        <div class="user-avatar">
+          {{ currentUser?.displayName?.charAt(0) || 'U' }}
+        </div>
+        <div class="user-details">
+          <div class="user-name">{{ currentUser?.displayName || 'User' }}</div>
+          <div class="user-role">{{ currentUser?.roleName || 'Employee' }}</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <div class="main-content">
+    <!-- Top Header -->
+    <header class="top-header">
+      <div class="header-left">
+        <button class="menu-toggle" (click)="toggleSidebar()" [title]="sidebarVisible ? 'Hide Sidebar' : 'Show Sidebar'">
+          <i class="pi pi-angle-left"></i>
+        </button>
+        <!-- <div class="search-bar">
+          <i class="pi pi-search"></i>
+          <input type="text" placeholder="Search..." />
+        </div> -->
+      </div>
+      <div class="header-right">
+        <button class="theme-toggle" (click)="toggleTheme()" [title]="isDarkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'">
+          <i [class]="isDarkMode ? 'pi pi-sun' : 'pi pi-moon'"></i>
+        </button>
+        <!-- <button class="notification-btn">
+          <i class="pi pi-bell"></i>
+          <span class="badge">3</span>
+        </button> -->
+        <div class="user-menu-wrapper">
+          <div class="user-avatar-small" (click)="toggleUserMenu()">
+            {{ currentUser?.displayName?.charAt(0) || 'U' }}
+          </div>
+          <div class="user-menu" [class.show]="showUserMenu">
+            <div class="user-menu-header">
+              <div class="user-menu-avatar">
+                {{ currentUser?.displayName?.charAt(0) || 'U' }}
+              </div>
+              <div class="user-menu-info">
+                <div class="user-menu-name">{{ currentUser?.displayName || 'User' }}</div>
+                <div class="user-menu-role">{{ currentUser?.roleName || 'Employee' }}</div>
+              </div>
+            </div>
+            <div class="user-menu-divider"></div>
+            <button class="user-menu-item" (click)="logout()">
+              <i class="pi pi-sign-out"></i>
+              <span>Logout</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Page Content -->
+    <main class="page-content">
+      <router-outlet></router-outlet>
+    </main>
+  </div>
+</div>
+

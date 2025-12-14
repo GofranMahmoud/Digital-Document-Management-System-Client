@@ -1,0 +1,303 @@
+<div class="task-list-container">
+  <div class="page-header">
+    <!-- <h1>Tasks</h1> -->
+    <!-- <a *ngIf="isHR || isAdmin" routerLink="/tasks/create" class="btn-primary">
+      <span>➕</span>
+      <span>Create Task</span>
+    </a> -->
+  </div>
+
+  <!-- Task Templates Section (HR/Admin only) -->
+  <div *ngIf="isHR || isAdmin" class="templates-section">
+    <div class="section-header">
+      <h2>Task Templates</h2>
+      <a routerLink="/task-templates/create" class="btn-primary btn-small" title="Add Task Template">
+        <span>➕</span>
+        <span>Add Task Template</span>
+      </a>
+    </div>
+
+    <!-- Template Search -->
+    <div class="template-search-bar">
+      <input
+        type="text"
+        [(ngModel)]="templateSearchTerm"
+        placeholder="Search templates..."
+        class="search-input"
+      />
+    </div>
+
+    <!-- Templates List -->
+    <div *ngIf="isLoadingTemplates" class="loading-templates">
+      <app-loading-spinner *ngIf="isLoadingTemplates" />
+    </div>
+
+    <div *ngIf="!isLoadingTemplates && filteredTemplates.length > 0" class="templates-grid">
+      <div *ngFor="let template of filteredTemplates" class="template-card">
+        <div class="template-header">
+          <h3>{{ template.name }}</h3>
+          <div class="template-actions">
+            <a
+              [routerLink]="['/task-templates', template.id, 'edit']"
+              class="btn-icon btn-edit"
+              title="Edit Template"
+            >
+              ✏️
+            </a>
+            <button
+              (click)="deleteTemplate(template.id)"
+              class="btn-icon btn-delete"
+              title="Delete Template"
+            >
+              🗑️
+            </button>
+          </div>
+        </div>
+        <p *ngIf="template.description" class="template-description">{{ template.description }}</p>
+        <div class="template-meta">
+          <span class="meta-badge" [class.active]="template.isActive" [class.inactive]="!template.isActive">
+            {{ template.isActive ? 'Active' : 'Inactive' }}
+          </span>
+          <span *ngIf="template.requiresDocument" class="meta-badge document-required">
+            📄 Requires Document
+          </span>
+          <span *ngIf="template.defaultDueDays" class="meta-badge">
+            ⏱️ {{ template.defaultDueDays }} days default
+          </span>
+          <span class="meta-badge">
+            📋 {{ template.taskCount }} tasks
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <div *ngIf="!isLoadingTemplates && filteredTemplates.length === 0" class="empty-templates">
+      <p *ngIf="templateSearchTerm">No templates match your search.</p>
+      <p *ngIf="!templateSearchTerm">No task templates yet. Create one to get started.</p>
+    </div>
+  </div>
+
+  <!-- Tasks Section -->
+  <div class="tasks-section">
+    
+
+    <!-- Search and Filters -->
+  <div class="filters-section">
+  <div class="section-header">
+    <h2>Tasks</h2>
+
+    <a *ngIf="isHR || isAdmin"
+       routerLink="/tasks/create"
+       class="btn-primary btn-small create-btn">
+      <span>➕</span>
+      <span>Create Task</span>
+    </a>
+  </div>
+    <div class="search-bar">
+      <input
+        type="text"
+        [(ngModel)]="searchTerm"
+        (keyup.enter)="onSearch()"
+        placeholder="Search tasks..."
+        class="search-input"
+      />
+      <button (click)="onSearch()" class="btn-search">Search</button>
+    </div>
+
+    <div class="filter-chips">
+      <select [(ngModel)]="selectedStatus" (change)="onFilterChange()" class="filter-select">
+        <option [value]="null">All Status</option>
+        <option [value]="1">Pending</option>
+        <option [value]="2">In Progress</option>
+        <option [value]="3">Completed</option>
+        <option [value]="4">Canceled</option>
+        <option [value]="5">Reopened</option>
+      </select>
+
+      <button (click)="clearFilters()" class="btn-clear">Clear Filters</button>
+    </div>
+  </div>
+
+  <!-- Error Message -->
+  <div *ngIf="error" class="error-message">
+    {{ error }}
+  </div>
+
+  <!-- Loading State -->
+  <app-loading-spinner *ngIf="isLoading" />
+
+  <!-- Task List -->
+  <div *ngIf="!isLoading && tasks.length > 0" class="tasks-container">
+    <div *ngFor="let task of tasks" class="task-card" [class.overdue]="isOverdue(task)">
+      <div class="task-header">
+        <div class="task-title-section">
+          <h3>
+            <a [routerLink]="['/tasks', task.id]" class="task-title-link">
+              {{ task.title }}
+            </a>
+          </h3>
+          <app-task-status-badge [status]="task.status"></app-task-status-badge>
+        </div>
+        <div class="task-actions">
+          <a [routerLink]="['/tasks', task.id]" class="btn-icon" title="View">👁️</a>
+          <button
+            *ngIf="task.status !== 3 && task.status !== 5"
+            (click)="markAsCompleted(task.id)"
+            class="btn-icon btn-complete"
+            title="Mark Complete"
+          >
+            ✓
+          </button>
+          <button
+            *ngIf="(task.status === 3 || task.status === 5) && (isHR || isAdmin)"
+            (click)="reopenTask(task.id)"
+            class="btn-icon btn-reopen"
+            title="Reopen Task"
+          >
+            🔄
+          </button>
+          <button
+            *ngIf="isHR || isAdmin"
+            (click)="deleteTask(task.id)"
+            class="btn-icon btn-delete"
+            title="Delete"
+          >
+            🗑️
+          </button>
+        </div>
+      </div>
+
+      <div class="task-body">
+        <p *ngIf="task.description" class="task-description">{{ task.description }}</p>
+        <div class="task-meta">
+          <span class="task-meta-item" *ngIf="isHR || isAdmin">
+            <i class="pi pi-user"></i>
+            <strong>Employee:</strong> {{ task.employeeName }}
+          </span>
+          <span class="task-meta-item" *ngIf="task.dueDate">
+            <i class="pi pi-calendar"></i>
+            <strong>Due:</strong> {{ task.dueDate | date:'shortDate' }}
+            <span *ngIf="isOverdue(task)" class="overdue-badge">OVERDUE</span>
+          </span>
+          <span class="task-meta-item" *ngIf="task.documentCount > 0">
+            <i class="pi pi-file"></i>
+            <strong>Documents:</strong> {{ task.documentCount }}
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pagination -->
+    <div *ngIf="searchResult && searchResult.totalPages > 1" class="pagination">
+      <button
+        (click)="onPageChange(currentPage - 1)"
+        [disabled]="currentPage === 1"
+        class="btn-pagination"
+      >
+        Previous
+      </button>
+      <span class="page-info">
+        Page {{ currentPage }} of {{ totalPages }} ({{ searchResult.totalCount }} total)
+      </span>
+      <button
+        (click)="onPageChange(currentPage + 1)"
+        [disabled]="currentPage >= totalPages"
+        class="btn-pagination"
+      >
+        Next
+      </button>
+    </div>
+  </div>
+
+  <!-- Empty State -->
+  <div *ngIf="!isLoading && tasks.length === 0 && !error" class="empty-state">
+    <div class="empty-icon">📋</div>
+    <h3>No Tasks Found</h3>
+    <p *ngIf="isHR || isAdmin">No tasks match your current filters. Try adjusting your search or filters.</p>
+    <p *ngIf="!isHR && !isAdmin">You don't have any tasks assigned yet.</p>
+  </div>
+
+    <div>
+
+  <!-- Complete Task Dialog -->
+  <p-dialog 
+    [(visible)]="showCompleteDialog" 
+    [modal]="true" 
+    [style]="{width: '500px'}"
+    [closable]="true"
+    [draggable]="false"
+    [resizable]="false"
+    header="Complete Task"
+    (onHide)="closeCompleteDialog()"
+  >
+    <div class="dialog-content">
+      <p>Are you sure you want to mark this task as completed?</p>
+      <div class="form-group">
+        <label for="completeNotes">Notes (Optional)</label>
+        <textarea
+          id="completeNotes"
+          [(ngModel)]="completeNotes"
+          rows="4"
+          placeholder="Add any notes about completing this task..."
+          class="form-textarea"
+        ></textarea>
+        <small class="form-hint">Optional: Add notes about the completion of this task.</small>
+      </div>
+    </div>
+    <ng-template pTemplate="footer">
+      <p-button 
+        label="Cancel" 
+        icon="pi pi-times" 
+        (onClick)="closeCompleteDialog()" 
+        [outlined]="true"
+      ></p-button>
+      <p-button 
+        label="Complete Task" 
+        icon="pi pi-check" 
+        (onClick)="confirmCompleteTask()"
+        [style]="{'background': '#16a34a', 'border': 'none'}"
+      ></p-button>
+    </ng-template>
+  </p-dialog>
+
+  <!-- Reopen Task Dialog -->
+  <p-dialog 
+    [(visible)]="showReopenDialog" 
+    [modal]="true" 
+    [style]="{width: '500px'}"
+    [closable]="true"
+    [draggable]="false"
+    [resizable]="false"
+    header="Reopen Task"
+    (onHide)="closeReopenDialog()"
+  >
+    <div class="dialog-content">
+      <p>Are you sure you want to reopen this task?</p>
+      <div class="form-group">
+        <label for="reopenReason">Reason (Optional)</label>
+        <textarea
+          id="reopenReason"
+          [(ngModel)]="reopenReason"
+          rows="4"
+          placeholder="Add a reason for reopening this task..."
+          class="form-textarea"
+        ></textarea>
+        <small class="form-hint">Optional: Add a reason for reopening this task.</small>
+      </div>
+    </div>
+    <ng-template pTemplate="footer">
+      <p-button 
+        label="Cancel" 
+        icon="pi pi-times" 
+        (onClick)="closeReopenDialog()" 
+        [outlined]="true"
+      ></p-button>
+      <p-button 
+        label="Reopen Task" 
+        icon="pi pi-refresh" 
+        (onClick)="confirmReopenTask()"
+        [style]="{'background': '#f59e0b', 'border': 'none'}"
+      ></p-button>
+    </ng-template>
+  </p-dialog>
+</div>
