@@ -17,10 +17,8 @@ export const RoleGuard: CanActivateFn = (route: ActivatedRouteSnapshot) => {
     return true;
   }
 
-  // Redirect to appropriate dashboard based on user role, or to login if not authenticated
   const currentUser = authService.getCurrentUser();
   if (currentUser) {
-    // User is authenticated but doesn't have the right role
     if (currentUser.roleName === 'Employee') {
       router.navigate(['/dashboard/employee']);
     } else if (currentUser.roleName === 'HR') {

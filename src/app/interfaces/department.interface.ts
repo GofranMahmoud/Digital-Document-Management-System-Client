@@ -1,4 +1,3 @@
-
 export interface UpdateDepartment {
   name: string;
   isActive: boolean;

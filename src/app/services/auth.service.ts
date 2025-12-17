@@ -14,7 +14,6 @@ export class AuthService {
   private currentUser = signal<AuthResponse | null>(null);
 
   constructor() {
-    // Load user from localStorage on initialization
     if (isPlatformBrowser(this.platformId)) {
       const savedUser = localStorage.getItem('currentUser');
       if (savedUser) {
@@ -60,7 +59,6 @@ export class AuthService {
   isAuthenticated(): boolean {
     const user = this.currentUser();
     if (!user) {
-      // Also check localStorage as fallback
       if (isPlatformBrowser(this.platformId)) {
         const savedUser = localStorage.getItem('currentUser');
         if (savedUser) {
@@ -76,16 +74,13 @@ export class AuthService {
       return false;
     }
     
-    // Check if token exists
     if (!user.token) return false;
     
-    // Check if token is expired
     if (user.expiresAt) {
       try {
         const expiresAt = new Date(user.expiresAt);
         const isValid = expiresAt > new Date();
         if (!isValid) {
-          // Token expired, clear it
           this.currentUser.set(null);
           if (isPlatformBrowser(this.platformId)) {
             localStorage.removeItem('currentUser');
@@ -94,7 +89,6 @@ export class AuthService {
         }
         return isValid;
       } catch (e) {
-        // If date parsing fails, assume valid if token exists
         return true;
       }
     }
@@ -130,7 +124,6 @@ export class AuthService {
   changePassword(changePasswordDto: ChangePasswordRequest): Observable<any> {
     return this.callServer.Post('Auth/change-password', [changePasswordDto]).pipe(
       tap((response) => {
-        // Update user in local storage to remove mustChangePassword flag
         const currentUser = this.currentUser();
         if (currentUser) {
           const updatedUser = { ...currentUser, mustChangePassword: false };

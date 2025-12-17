@@ -25,7 +25,6 @@ export class CallServerService {
   get baseURL(): string {
     const url = this.configService.apiUrl || 'https://localhost:7175/api';
     console.log('CallServerService baseURL:', url);
-    // Ensure URL ends with /api but doesn't have double slashes
     const cleanUrl = url.endsWith('/') ? url.slice(0, -1) : url;
     console.log('CallServerService cleanUrl:', cleanUrl);
     return cleanUrl;
@@ -39,7 +38,6 @@ export class CallServerService {
       'Content-Type': 'application/json'
     });
 
-    // Add Authorization header if token exists
     if (isPlatformBrowser(this.platformId)) {
       const token = localStorage.getItem('authToken');
       const currentUser = localStorage.getItem('currentUser');
@@ -48,7 +46,6 @@ export class CallServerService {
         headers = headers.set('Authorization', `Bearer ${token}`);
         console.log('CallServerService - Authorization header added. Token length:', token.length);
         
-        // Log user info if available
         if (currentUser) {
           try {
             const user = JSON.parse(currentUser);
@@ -68,36 +65,29 @@ export class CallServerService {
 
   Post( url: string,objects: any[]): Observable<any> {
     try {
-      // Get base URL
       const base = this.baseURL;
       
-      // Normalize the endpoint URL - remove leading slash if present
       const cleanUrl = url.startsWith('/') ? url.substring(1) : url;
       
-      // Construct full URL - ensure proper joining
       let fullUrl: string;
       if (base.startsWith('http')) {
-        // Full URL - ensure single slash between base and endpoint
         const baseClean = base.endsWith('/') ? base.slice(0, -1) : base;
         fullUrl = `${baseClean}/${cleanUrl}`;
       } else {
-        // Relative URL (for proxy) - ensure single slash
         const baseClean = base.startsWith('/') ? base : `/${base}`;
         const baseFinal = baseClean.endsWith('/') ? baseClean.slice(0, -1) : baseClean;
         fullUrl = `${baseFinal}/${cleanUrl}`;
       }
       
-      // Prepare request body - extract single object from array
       let body: any;
       if (objects.length > 1) {
-        body = objects; // Send array if multiple objects
+        body = objects; 
       } else if (objects.length === 1) {
-        body = objects[0]; // Send single object directly
+        body = objects[0]; 
       } else {
-        body = {}; // Empty object if no data
+        body = {}; 
       }
 
-      // Log request details for debugging
       console.log('API Call - baseURL:', base);
       console.log('API Call - endpoint:', url);
       console.log('API Call - fullUrl:', fullUrl);
@@ -153,13 +143,29 @@ export class CallServerService {
 
   Delete( url: string): Observable<any> {
     try {
-
-      console.log(this.configService.apiUrl);
-
       const normalizedUrl = url.startsWith('/') ? url : '/' + url;
-      return this.http.delete(this.baseURL + normalizedUrl, { headers: this.getHeaders(), withCredentials: true });
+      const fullUrl = this.baseURL + normalizedUrl;
+      
+      const headers = this.getHeaders();
+      console.log('API DELETE Call - URL:', fullUrl);
+      console.log('API DELETE Call - Headers:', Object.fromEntries(headers.keys().map(k => [k, headers.get(k)])));
+      
+      if (isPlatformBrowser(this.platformId)) {
+        const token = localStorage.getItem('authToken');
+        if (!token) {
+          console.warn('API DELETE Call - No auth token found in localStorage');
+        } else {
+          console.log('API DELETE Call - Token found (length):', token.length);
+        }
+      }
+      
+      return this.http.delete(fullUrl, { 
+        headers: headers, 
+        withCredentials: true 
+      });
     }
     catch (ex) {
+      console.error('API DELETE Call - Error:', ex);
       throw new Error(ex as string);
     }
   }
@@ -167,7 +173,21 @@ export class CallServerService {
   PostWithFormData(url: string, formData: FormData): Observable<any> {
     try {
       const normalizedUrl = url.startsWith('/') ? url : '/' + url;
-      return this.http.post(this.baseURL + normalizedUrl, formData);
+
+      let headers = this.getHeaders();
+      headers = headers.delete('Content-Type');
+      
+      if (isPlatformBrowser(this.platformId)) {
+        const token = localStorage.getItem('authToken');
+        if (token) {
+          headers = headers.set('Authorization', `Bearer ${token}`);
+        }
+      }
+      
+      return this.http.post(this.baseURL + normalizedUrl, formData, {
+        headers: headers,
+        withCredentials: true
+      });
     }
     catch (ex) {
       throw new Error(ex as string);
@@ -205,12 +225,10 @@ export class CallServerService {
       const normalizedUrl = url.startsWith('/') ? url : '/' + url;
       const fullUrl = this.baseURL + normalizedUrl;
       
-      // Log request details for debugging
       const headers = this.getHeaders();
       console.log('API GET Call - URL:', fullUrl);
       console.log('API GET Call - Headers:', Object.fromEntries(headers.keys().map(k => [k, headers.get(k)])));
       
-      // Check if token exists
       if (isPlatformBrowser(this.platformId)) {
         const token = localStorage.getItem('authToken');
         if (!token) {

@@ -1,7 +1,8 @@
 <div class="task-form-container">
   <div class="form-header">
-    <h1>{{ isEditMode ? 'Edit Task' : 'Create New Task' }}</h1>
-    <button (click)="cancel()" class="btn-cancel">Cancel</button>
+    <div class="header-left">
+      <h1>{{ isEditMode ? 'Edit Task' : 'Create New Task' }}</h1>
+    </div>
   </div>
 
   <div *ngIf="error" class="error-message">
@@ -27,13 +28,19 @@
             name="employeeId"
             required
             class="form-input"
-            [disabled]="isEditMode"
+            [disabled]="isEditMode || isLoadingEmployees"
           >
-            <option [value]="null">Select Employee</option>
+            <option [value]="null" disabled>{{ isLoadingEmployees ? 'Loading employees...' : 'Select Employee' }}</option>
             <option *ngFor="let employee of employees" [value]="employee.id">
               {{ employee.firstName }} {{ employee.lastName }} ({{ employee.email }})
             </option>
           </select>
+          <small *ngIf="isLoadingEmployees" style="color: #888; display: block; margin-top: 4px;">
+            <i class="pi pi-spin pi-spinner" style="font-size: 0.8rem;"></i> Loading employees...
+          </small>
+          <small *ngIf="!isLoadingEmployees && employees.length === 0" style="color: #dc3545; display: block; margin-top: 4px;">
+            <i class="pi pi-exclamation-triangle" style="font-size: 0.8rem;"></i> No active employees found
+          </small>
         </div>
 
         <div class="form-group">
@@ -45,13 +52,19 @@
             required
             class="form-input"
             (change)="onTemplateChange()"
-            [disabled]="isEditMode"
+            [disabled]="isEditMode || isLoadingTemplates"
           >
-            <option [value]="null">Select Task Template</option>
+            <option [value]="null" disabled>{{ isLoadingTemplates ? 'Loading templates...' : 'Select Task Template' }}</option>
             <option *ngFor="let template of taskTemplates" [value]="template.id">
               {{ template.name }}
             </option>
           </select>
+          <small *ngIf="isLoadingTemplates" style="color: #888; display: block; margin-top: 4px;">
+            <i class="pi pi-spin pi-spinner" style="font-size: 0.8rem;"></i> Loading templates...
+          </small>
+          <small *ngIf="!isLoadingTemplates && taskTemplates.length === 0" style="color: #dc3545; display: block; margin-top: 4px;">
+            <i class="pi pi-exclamation-triangle" style="font-size: 0.8rem;"></i> No active templates found
+          </small>
         </div>
       </div>
     </div>

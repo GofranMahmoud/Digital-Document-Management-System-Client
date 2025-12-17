@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule, Router } from '@angular/router';
@@ -10,6 +10,8 @@ import { ToastService } from '../../../services/toast.service';
 import { DialogModule } from 'primeng/dialog';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
+import { UserService } from '../../../services/user.service';
+import { forkJoin } from 'rxjs';
 
 @Component({
   selector: 'app-department-management-page',
@@ -23,6 +25,8 @@ export class DepartmentManagementPage implements OnInit {
   private authService = inject(AuthService);
   private router = inject(Router);
   private toastService = inject(ToastService);
+  private cdr = inject(ChangeDetectorRef);
+  private userService = inject(UserService);
 
   departments: Department[] = [];
   filteredDepartments: Department[] = [];
@@ -30,37 +34,88 @@ export class DepartmentManagementPage implements OnInit {
   error: string | null = null;
   success: string | null = null;
 
-  // Form state
   showForm = false;
   isEditMode = false;
   editingDepartment: Department | null = null;
 
-  // Form fields
   departmentName: string = '';
   isActive: boolean = true;
 
-  // Search
   searchTerm: string = '';
 
+  showDeleteConfirmDialog = false;
+  departmentToDelete: Department | null = null;
+
   ngOnInit(): void {
-    // Load data immediately on init
     this.loadDepartments();
   }
 
   loadDepartments(): void {
     this.isLoading = true;
     this.error = null;
+    this.cdr.detectChanges();
 
-    this.departmentService.getAll().subscribe({
-      next: (departments) => {
-        this.departments = departments;
-        this.filteredDepartments = departments;
+    forkJoin({
+      departments: this.departmentService.getAll(),
+      users: this.userService.getAll()
+    }).subscribe({
+      next: ({ departments, users }) => {
+        const employees = users.filter(user => {
+          if (user.roleId === 2) {
+            return true;
+          }
+          if (user.roleName && (user.roleName === 'Employee' || user.roleName === 'EMPLOYEE')) {
+            return true;
+          }
+          return false;
+        });
+        
+        console.log('Department Management - Total users:', users.length);
+        console.log('Department Management - Employees found:', employees.length);
+        console.log('Department Management - Departments:', departments.map(d => ({ id: d.id, name: d.name })));
+        console.log('Department Management - Employees:', employees.map(e => ({
+          id: e.id,
+          email: e.email,
+          roleId: e.roleId,
+          roleName: e.roleName,
+          departmentId: e.departmentId,
+          departmentName: e.departmentName
+        })));
+        
+        this.departments = departments.map(dept => {
+         
+          const matchingEmployees = employees.filter(employee => {
+            if (employee.departmentId !== null && employee.departmentId !== undefined && employee.departmentId !== 0) {
+              return Number(employee.departmentId) === Number(dept.id);
+            }
+            
+            if (employee.departmentName && dept.name) {
+              return employee.departmentName.trim().toLowerCase() === dept.name.trim().toLowerCase();
+            }
+            
+            return false;
+          });
+          
+          const count = matchingEmployees.length;
+          console.log(`Department "${dept.name}" (ID: ${dept.id}): ${count} employees`);
+          if (matchingEmployees.length > 0) {
+            console.log(`  Matched employees:`, matchingEmployees.map(e => e.email));
+          }
+          
+          return {
+            ...dept,
+            employeeCount: count
+          };
+        });
+        this.filteredDepartments = this.departments;
         this.isLoading = false;
+        this.cdr.detectChanges();
       },
       error: (err) => {
         console.error('Error loading departments:', err);
         this.error = 'Failed to load departments';
         this.isLoading = false;
+        this.cdr.detectChanges();
       }
     });
   }
@@ -88,6 +143,7 @@ export class DepartmentManagementPage implements OnInit {
     this.departmentName = '';
     this.isActive = true;
     this.showForm = true;
+    this.cdr.detectChanges();
   }
 
   refresh(): void {
@@ -100,6 +156,7 @@ export class DepartmentManagementPage implements OnInit {
     this.departmentName = department.name;
     this.isActive = department.isActive;
     this.showForm = true;
+    this.cdr.detectChanges();
   }
 
   closeForm(): void {
@@ -123,7 +180,6 @@ export class DepartmentManagementPage implements OnInit {
     const createdBy = currentUser?.userId || null;
 
     if (this.isEditMode && this.editingDepartment) {
-      // Update
       const updateDto: UpdateDepartment = {
         name: this.departmentName.trim(),
         isActive: this.isActive
@@ -141,7 +197,6 @@ export class DepartmentManagementPage implements OnInit {
       }
       });
     } else {
-      // Create
       const createDto: CreateDepartment = {
         name: this.departmentName.trim(),
         createdBy: createdBy
@@ -162,18 +217,42 @@ export class DepartmentManagementPage implements OnInit {
   }
 
   deleteDepartment(department: Department): void {
-    if (!confirm(`Are you sure you want to delete department "${department.name}"?`)) return;
+    this.departmentToDelete = department;
+    this.showDeleteConfirmDialog = true;
+    this.cdr.detectChanges();
+  }
 
-    this.departmentService.delete(department.id).subscribe({
+  confirmDelete(): void {
+    if (!this.departmentToDelete || !this.departmentToDelete.id) return;
+
+    this.departmentService.delete(this.departmentToDelete.id).subscribe({
       next: () => {
         this.toastService.success('Department deleted successfully');
         this.loadDepartments();
+        setTimeout(() => {
+          this.showDeleteConfirmDialog = false;
+          this.departmentToDelete = null;
+          this.cdr.detectChanges();
+        }, 0);
       },
       error: (err) => {
         console.error('Error deleting department:', err);
         this.toastService.error(err.error?.message || 'Failed to delete department');
+        setTimeout(() => {
+          this.showDeleteConfirmDialog = false;
+          this.departmentToDelete = null;
+          this.cdr.detectChanges();
+        }, 0);
       }
     });
+  }
+
+  cancelDelete(): void {
+    setTimeout(() => {
+      this.showDeleteConfirmDialog = false;
+      this.departmentToDelete = null;
+      this.cdr.detectChanges();
+    }, 0);
   }
 
   toggleDepartmentStatus(department: Department): void {

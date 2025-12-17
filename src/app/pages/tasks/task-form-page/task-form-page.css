@@ -11,11 +11,37 @@
   margin-bottom: 32px;
 }
 
+.header-left {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
 .form-header h1 {
   font-size: 24px;
   font-weight: 700;
   color: #111827;
   margin: 0;
+}
+
+.btn-back {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+  background: transparent;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  color: #111827;
+  font-size: 14px;
+  font-weight: 500;
+  transition: all 0.2s;
+  font-family: inherit;
+}
+
+.btn-back:hover {
+  background: #f3f4f6;
+  border-color: #9ca3af;
 }
 
 .btn-cancel {
@@ -24,7 +50,6 @@
   border: 1px solid #d1d5db;
   border-radius: 8px;
   color: #111827;
-  cursor: pointer;
   font-size: 14px;
   font-weight: 500;
   transition: all 0.2s;
@@ -128,7 +153,6 @@
 
 .form-input:disabled {
   background: #f3f4f6;
-  cursor: not-allowed;
   opacity: 0.6;
 }
 
@@ -152,7 +176,6 @@ textarea.form-input {
   border: 1.5px solid #d1d5db;
   border-radius: 8px;
   color: #111827;
-  cursor: pointer;
   font-size: 14px;
   font-weight: 600;
   transition: all 0.2s;
@@ -170,7 +193,6 @@ textarea.form-input {
   border: none;
   border-radius: 8px;
   color: white;
-  cursor: pointer;
   font-size: 14px;
   font-weight: 600;
   transition: all 0.2s;
@@ -185,7 +207,6 @@ textarea.form-input {
 
 .btn-primary:disabled {
   opacity: 0.6;
-  cursor: not-allowed;
 }
 
 @media (max-width: 768px) {

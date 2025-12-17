@@ -7,7 +7,6 @@
     </a>
   </div>
 
-  <!-- Search and Filters -->
   <div class="filters-section">
     <div class="search-bar">
       <input
@@ -39,15 +38,25 @@
     </div>
   </div>
 
-  <!-- Error Message -->
   <div *ngIf="error" class="error-message">
     {{ error }}
   </div>
 
-  <!-- Loading State -->
   <app-loading-spinner *ngIf="isLoading" />
 
-  <!-- Employee Table -->
+  <div *ngIf="!isLoading && employees.length === 0" class="empty-state">
+    <div class="empty-icon">👥</div>
+    <h3>No Employees Found</h3>
+    <p *ngIf="searchTerm || selectedDepartmentId || selectedStatus">
+      No employees match your current search criteria. Try adjusting your filters or search term.
+    </p>
+    <p *ngIf="!searchTerm && !selectedDepartmentId && !selectedStatus">
+      No employees found in the system.
+    </p>
+    <div *ngIf="searchTerm || selectedDepartmentId || selectedStatus" class="empty-state-actions">
+    </div>
+  </div>
+
   <div *ngIf="!isLoading && employees.length > 0" class="table-container">
     <table class="employee-table">
       <thead>
@@ -120,15 +129,16 @@
  
 </div>
 
-<!-- Employee Details Dialog -->
+<!-- Employee Details Dialog  -->
 <p-dialog 
   [(visible)]="showEmployeeDialog" 
   [modal]="true" 
-  [style]="{width: '600px'}"
+  [style]="{width: '900px', maxWidth: '95vw'}"
   [closable]="true"
   [draggable]="false"
   [resizable]="false"
   header="Employee Details"
+  [blockScroll]="true"
   (onHide)="closeEmployeeDialog()"
 >
   <div *ngIf="selectedEmployee" class="employee-details-dialog">
@@ -203,13 +213,7 @@
         label="Close" 
         icon="pi pi-times" 
         (onClick)="closeEmployeeDialog()" 
-        [style]="{'background': '#6B7280', 'border': 'none'}"
-      ></p-button>
-      <p-button 
-        label="Edit" 
-        icon="pi pi-pencil" 
-        (onClick)="closeEmployeeDialog(); router.navigate(['/employees', selectedEmployee?.id, 'edit'])" 
-        [style]="{'background': '#2563EB', 'border': 'none'}"
+        [outlined]="true"
       ></p-button>
     </div>
   </ng-template>

@@ -107,7 +107,6 @@ export class AppLayout implements OnInit {
     this.filterMenuItems();
     this.updateCurrentRoute();
 
-    // Load theme preference
     const savedTheme = localStorage.getItem('theme');
     if (savedTheme === 'dark') {
       this.isDarkMode = true;
@@ -118,10 +117,9 @@ export class AppLayout implements OnInit {
       .pipe(filter(event => event instanceof NavigationEnd))
       .subscribe(() => {
         this.updateCurrentRoute();
-        this.showUserMenu = false; // Close menu on navigation
+        this.showUserMenu = false; 
       });
 
-    // Close user menu when clicking outside
     document.addEventListener('click', (e) => {
       const target = e.target as HTMLElement;
       if (!target.closest('.user-menu-wrapper')) {

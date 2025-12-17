@@ -10,7 +10,6 @@
   <app-loading-spinner *ngIf="isLoading" />
 
   <div *ngIf="!isLoading && statistics" class="dashboard-content">
-    <!-- Statistics Cards -->
     <div class="stats-grid">
       <div class="stat-card stat-card-blue">
         <div class="stat-icon">👥</div>
@@ -37,7 +36,6 @@
       </div>
     </div>
 
-    <!-- Task Statistics -->
     <div class="task-stats-grid">
       <div class="task-stat-card">
         <div class="task-stat-header">
@@ -64,7 +62,6 @@
       </div>
     </div>
 
-    <!-- Quick Actions -->
     <div class="quick-actions">
       <a routerLink="/employees/create" class="action-btn primary">
         <span>➕</span>

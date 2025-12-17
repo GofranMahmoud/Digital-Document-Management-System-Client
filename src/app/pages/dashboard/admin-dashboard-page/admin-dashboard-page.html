@@ -1,7 +1,9 @@
 <div class="admin-dashboard-container">
   <div class="dashboard-header">
+     <div>
     <h1>Admin Dashboard</h1>
     <p class="subtitle">System overview and management</p>
+    </div>
   </div>
 
   <div *ngIf="error" class="error-message">
@@ -11,7 +13,6 @@
   <app-loading-spinner *ngIf="isLoading" />
 
   <div *ngIf="!isLoading && statistics" class="dashboard-content">
-    <!-- Statistics Cards -->
     <div class="stats-grid">
       <div class="stat-card stat-card-blue">
         <div class="stat-icon">👤</div>
@@ -38,7 +39,6 @@
       </div>
     </div>
 
-    <!-- Quick Actions -->
     <div class="quick-actions">
       <a routerLink="/admin/users/create" class="action-btn primary">
         <span>➕</span>

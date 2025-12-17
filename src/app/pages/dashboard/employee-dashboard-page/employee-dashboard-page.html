@@ -17,30 +17,29 @@
   </div>
 
   <div *ngIf="!isLoading && onboardingReport" class="dashboard-content">
-    <!-- Progress Card -->
     <div class="progress-card">
       <h2>Onboarding Progress</h2>
       <div class="progress-circle-wrapper">
         <div class="progress-circle" [style.--progress]="completionPercentage">
-          <svg class="progress-ring" width="200" height="200">
+          <svg class="progress-ring" width="140" height="140">
             <circle
               class="progress-ring-circle"
               stroke="#E3F2FD"
-              stroke-width="12"
+              stroke-width="8"
               fill="transparent"
-              r="90"
-              cx="100"
-              cy="100"
+              r="62"
+              cx="70"
+              cy="70"
             />
             <circle
               class="progress-ring-circle progress-ring-circle-fill"
-              stroke="#2196F3"
-              stroke-width="12"
+              stroke="#348aeb"
+              stroke-width="8"
               fill="transparent"
-              r="90"
-              cx="100"
-              cy="100"
-              [style.stroke-dashoffset]="565 - (565 * completionPercentage) / 100"
+              r="62"
+              cx="70"
+              cy="70"
+              [style.stroke-dashoffset]="390 - (390 * completionPercentage) / 100"
             />
           </svg>
           <div class="progress-text">
@@ -65,7 +64,6 @@
       </div>
     </div>
 
-    <!-- My Tasks Section -->
     <div class="tasks-section">
       <div class="section-header">
         <h2>My Tasks</h2>

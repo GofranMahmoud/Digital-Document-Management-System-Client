@@ -33,7 +33,6 @@
   color: white;
   border: none;
   border-radius: 8px;
-  cursor: pointer;
   font-size: 14px;
   font-weight: 500;
   transition: all 0.2s;
@@ -45,7 +44,6 @@
 
 .btn-refresh:disabled {
   opacity: 0.6;
-  cursor: not-allowed;
 }
 
 .error-message {
@@ -90,20 +88,34 @@
   box-shadow: 0 0 0 3px rgba(52, 138, 235, 0.1);
 }
 
-.btn-reset {
+.btn-search {
   padding: 10px 20px;
-  background: #6b7280;
+  background: #348aeb;
   color: white;
   border: none;
   border-radius: 8px;
-  cursor: pointer;
+  font-size: 14px;
+  font-weight: 500;
+  transition: all 0.2s;
+}
+
+.btn-search:hover {
+  background: #2563EB;
+}
+
+.btn-reset {
+  padding: 10px 20px;
+  background: #348aeb;
+  color: white;
+  border: none;
+  border-radius: 8px;
   font-size: 14px;
   font-weight: 500;
   transition: all 0.2s;
 }
 
 .btn-reset:hover {
-  background: #4b5563;
+  background: #2563EB;
 }
 
 .filter-row {
@@ -120,7 +132,6 @@
   border-radius: 8px;
   font-size: 14px;
   background: white;
-  cursor: pointer;
 }
 
 .documents-list {
@@ -234,7 +245,6 @@
   padding: 8px 12px;
   border: none;
   border-radius: 6px;
-  cursor: pointer;
   font-size: 12px;
   font-weight: 500;
   transition: all 0.2s;

@@ -7,7 +7,7 @@ export interface AuthResponse {
   userId: number;
   roleName?: string | null;
   expiresAt: string;
-  mustChangePassword?: boolean; // Flag indicating if user must change password on first login
+  mustChangePassword?: boolean; 
 }
 
 export interface LoginRequest {
@@ -25,5 +25,5 @@ export interface RegisterRequest {
 export interface ChangePasswordRequest {
   currentPassword: string;
   newPassword: string;
-  confirmPassword?: string; // Optional, can be validated on frontend
+  confirmPassword?: string; 
 }

@@ -115,7 +115,6 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  cursor: pointer;
   font-size: 14px;
   font-weight: 500;
   color: #111827;
@@ -124,7 +123,6 @@
 .checkbox-label input[type="checkbox"] {
   width: 18px;
   height: 18px;
-  cursor: pointer;
   accent-color: #348aeb;
 }
 
@@ -142,7 +140,6 @@
   border-radius: 8px;
   font-size: 14px;
   font-weight: 600;
-  cursor: pointer;
   transition: all 0.2s;
   font-family: inherit;
 }
@@ -155,7 +152,6 @@
 
 .btn-primary:disabled {
   opacity: 0.6;
-  cursor: not-allowed;
 }
 
 .save-all-section {

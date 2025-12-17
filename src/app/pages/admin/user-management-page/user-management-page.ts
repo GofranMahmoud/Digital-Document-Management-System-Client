@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
@@ -17,6 +17,7 @@ import { DepartmentService } from '../../../services/department.service';
 import { AuthService } from '../../../services/auth.service';
 import { CreateUser, UpdateUser } from '../../../interfaces/user.interface';
 import { EmployeeStatus } from '../../../interfaces/employeestatus.interface';
+import { forkJoin } from 'rxjs';
 
 @Component({
   selector: 'app-user-management-page',
@@ -26,7 +27,6 @@ import { EmployeeStatus } from '../../../interfaces/employeestatus.interface';
     FormsModule, 
     RouterModule, 
     LoadingSpinner, 
-    BackButtonComponent, 
     DialogModule, 
     ButtonModule, 
     InputTextModule
@@ -40,8 +40,8 @@ export class UserManagementPage implements OnInit {
   private toastService = inject(ToastService);
   private departmentService = inject(DepartmentService);
   private authService = inject(AuthService);
+  private cdr = inject(ChangeDetectorRef);
   
-  // Departments list for dropdown
   allDepartments: Array<{ name: string }> = [];
 
   users: User[] = [];
@@ -50,75 +50,51 @@ export class UserManagementPage implements OnInit {
   isLoading = false;
   error: string | null = null;
 
-  // Filters
   searchTerm: string = '';
   selectedRole: string | null = null;
   selectedDepartment: string | null = null;
 
-  // Modal state
+ 
   showUserModal = false;
   isEditUserMode = false;
   editingUser: User | null = null;
   
-  // User form fields
   userFormEmail: string = '';
   userFormPassword: string = '';
   userFormDisplayName: string = '';
   userFormRoleId: number | null = null;
   userFormIsActive: boolean = true;
 
+  showDeleteConfirmDialog = false;
+  userToDelete: User | null = null;
+
   ngOnInit(): void {
-    this.loadDepartments();
-    this.loadRoles();
     this.loadData();
-  }
-
-  loadRoles(): void {
-    this.roleService.getAll().subscribe({
-      next: (roles) => {
-        this.roles = roles.filter(r => r.name === 'HR' || r.name === 'Admin');
-      },
-      error: (err) => {
-        console.error('Error loading roles:', err);
-      }
-    });
-  }
-
-  loadDepartments(): void {
-    this.departmentService.getAll().subscribe({
-      next: (departments) => {
-        this.allDepartments = departments.map(dept => ({ name: dept.name }));
-      },
-      error: (err) => {
-        console.error('Error loading departments:', err);
-      }
-    });
   }
 
   loadData(): void {
     this.isLoading = true;
     this.error = null;
+    this.cdr.detectChanges();
 
-    // Load users and roles in parallel
-    this.userService.getAll().subscribe({
-      next: (users) => {
+    forkJoin({
+      users: this.userService.getAll(),
+      roles: this.roleService.getAll(),
+      departments: this.departmentService.getAll()
+    }).subscribe({
+      next: ({ users, roles, departments }) => {
         this.users = users;
         this.filteredUsers = users;
+        this.roles = roles.filter(r => r.name === 'HR' || r.name === 'Admin');
+        this.allDepartments = departments.map(dept => ({ name: dept.name }));
         this.isLoading = false;
+        this.cdr.detectChanges();
       },
       error: (err) => {
-        console.error('Error loading users:', err);
+        console.error('Error loading data:', err);
         this.error = 'Failed to load users';
         this.isLoading = false;
-      }
-    });
-
-    this.roleService.getAll().subscribe({
-      next: (roles) => {
-        this.roles = roles;
-      },
-      error: (err) => {
-        console.error('Error loading roles:', err);
+        this.cdr.detectChanges();
       }
     });
   }
@@ -200,77 +176,101 @@ export class UserManagementPage implements OnInit {
   deleteUser(user: User): void {
     if (!user.id) return;
     
-    if (confirm(`Are you sure you want to delete user ${user.email}?`)) {
-      // Use UserService delete method (soft delete)
-      this.userService.delete(user.id).subscribe({
-        next: () => {
-          this.toastService.success('User deleted successfully');
-          this.loadData();
-        },
-        error: (err) => {
-          console.error('Error deleting user:', err);
-          // Fallback to update if delete doesn't work
-          const updateData: UpdateUser = {
-            firstName: user.firstName,
-            secondName: user.secondName,
-            thirdName: user.thirdName,
-            lastName: user.lastName,
-            email: user.email,
-            phoneNumber: user.phoneNumber,
-            displayName: user.displayName || `${user.firstName} ${user.lastName}`,
-            hireDate: user.hireDate,
-            isActive: false,
-            departmentId: user.departmentId || null,
-            roleId: user.roleId || null,
-            status: user.status
-          };
-
-          this.userService.update(user.id, updateData).subscribe({
-            next: () => {
-              this.toastService.success('User deactivated successfully');
-              this.loadData();
-            },
-            error: (updateErr) => {
-              console.error('Error deactivating user:', updateErr);
-              this.toastService.error('Failed to delete user');
-            }
-          });
-        }
-      });
-    }
+    this.userToDelete = user;
+    this.showDeleteConfirmDialog = true;
+    this.cdr.detectChanges();
   }
 
-  // Legacy method - kept for backward compatibility but now uses delete
+  confirmDelete(): void {
+    if (!this.userToDelete || !this.userToDelete.id) return;
+
+    this.userService.delete(this.userToDelete.id).subscribe({
+      next: () => {
+        this.toastService.success('User deleted successfully');
+        this.loadData();
+        setTimeout(() => {
+          this.showDeleteConfirmDialog = false;
+          this.userToDelete = null;
+          this.cdr.detectChanges();
+        }, 0);
+      },
+      error: (err) => {
+        console.error('Error deleting user:', err);
+        const updateData: UpdateUser = {
+          firstName: this.userToDelete!.firstName,
+          secondName: this.userToDelete!.secondName,
+          thirdName: this.userToDelete!.thirdName,
+          lastName: this.userToDelete!.lastName,
+          email: this.userToDelete!.email,
+          phoneNumber: this.userToDelete!.phoneNumber,
+          displayName: this.userToDelete!.displayName || `${this.userToDelete!.firstName} ${this.userToDelete!.lastName}`,
+          hireDate: this.userToDelete!.hireDate,
+          isActive: false,
+          departmentId: this.userToDelete!.departmentId || null,
+          roleId: this.userToDelete!.roleId || null,
+          status: this.userToDelete!.status
+        };
+
+        this.userService.update(this.userToDelete!.id, updateData).subscribe({
+          next: () => {
+            this.toastService.success('User deactivated successfully');
+            this.loadData();
+            setTimeout(() => {
+              this.showDeleteConfirmDialog = false;
+              this.userToDelete = null;
+              this.cdr.detectChanges();
+            }, 0);
+          },
+          error: (updateErr) => {
+            console.error('Error deactivating user:', updateErr);
+            this.toastService.error('Failed to delete user');
+            setTimeout(() => {
+              this.showDeleteConfirmDialog = false;
+              this.userToDelete = null;
+              this.cdr.detectChanges();
+            }, 0);
+          }
+        });
+      }
+    });
+  }
+
+  cancelDelete(): void {
+    setTimeout(() => {
+      this.showDeleteConfirmDialog = false;
+      this.userToDelete = null;
+      this.cdr.detectChanges();
+    }, 0);
+  }
+
   deactivateUser(user: User): void {
     if (!user.id) return;
     
-    if (confirm(`Are you sure you want to deactivate user ${user.email}?`)) {
-      const updateData: UpdateUser = {
-        firstName: user.firstName,
-        secondName: user.secondName,
-        thirdName: user.thirdName,
-        lastName: user.lastName,
-        email: user.email,
-        phoneNumber: user.phoneNumber,
-        displayName: user.displayName || `${user.firstName} ${user.lastName}`,
-        hireDate: user.hireDate,
-        isActive: false,
-        departmentId: user.departmentId || null,
-        roleId: user.roleId || null,
-        status: user.status
-      };
+    const updateData: UpdateUser = {
+      firstName: user.firstName,
+      secondName: user.secondName,
+      thirdName: user.thirdName,
+      lastName: user.lastName,
+      email: user.email,
+      phoneNumber: user.phoneNumber,
+      displayName: user.displayName || `${user.firstName} ${user.lastName}`,
+      hireDate: user.hireDate,
+      isActive: false,
+      departmentId: user.departmentId || null,
+      roleId: user.roleId || null,
+      status: user.status
+    };
 
-      this.userService.update(user.id, updateData).subscribe({
-        next: () => {
-          this.toastService.success('User deactivated successfully');
-          this.loadData();
-        },
-        error: (err: any) => {
-          console.error('Error deactivating user:', err);
-          this.toastService.error('Failed to deactivate user');
-        }
-      });
-    }
+    this.userService.update(user.id, updateData).subscribe({
+      next: () => {
+        this.toastService.success('User deactivated successfully');
+        this.loadData();
+      },
+      error: (err: any) => {
+        console.error('Error deactivating user:', err);
+        this.toastService.error('Failed to deactivate user');
+      }
+    });
   }
 
   getRoleLabel(role: string | null | undefined): string {
@@ -278,19 +278,16 @@ export class UserManagementPage implements OnInit {
   }
 
   getDepartmentList(): string[] {
-    // Load departments from department service
-    // For now, extract from users, but ideally should load from department service
+    
     const departments = new Set<string>();
     this.users.forEach(user => {
       if (user.departmentName) {
         departments.add(user.departmentName);
       }
     });
-    // Also try to get from employee data if available
     return Array.from(departments).sort();
   }
 
-  // Role constants for template
   readonly HR = 'HR';
   readonly Employee = 'Employee';
   readonly Admin = 'Admin';
@@ -304,6 +301,7 @@ export class UserManagementPage implements OnInit {
     this.userFormRoleId = null;
     this.userFormIsActive = true;
     this.showUserModal = true;
+    this.cdr.detectChanges();
   }
 
   openEditUserModal(user: User): void {
@@ -315,6 +313,7 @@ export class UserManagementPage implements OnInit {
     this.userFormIsActive = user.isActive ?? true;
     this.userFormPassword = '';
     this.showUserModal = true;
+    this.cdr.detectChanges();
   }
 
   closeUserModal(): void {
@@ -358,7 +357,6 @@ export class UserManagementPage implements OnInit {
   }
 
   saveUser(): void {
-    // Validation
     if (!this.userFormEmail || !this.userFormDisplayName) {
       this.toastService.error('Please fill in all required fields');
       return;
@@ -378,7 +376,6 @@ export class UserManagementPage implements OnInit {
     const createdBy = currentUser?.userId || null;
 
     if (this.isEditUserMode && this.editingUser?.id) {
-      // Update existing user - preserve existing employee fields
       const updateDto: UpdateUser = {
         firstName: this.editingUser.firstName,
         secondName: this.editingUser.secondName,
@@ -407,23 +404,22 @@ export class UserManagementPage implements OnInit {
         }
       });
     } else {
-      // Create new user (HR/Admin) - provide default values for required employee fields
-      // Extract name from displayName or email for HR/Admin users
+     
       const nameParts = this.userFormDisplayName.trim().split(' ');
       const firstName = nameParts[0] || 'User';
       const lastName = nameParts.length > 1 ? nameParts.slice(1).join(' ') : 'Name';
       
       const createDto: CreateUser = {
         firstName: firstName,
-        secondName: '', // Not required for HR/Admin, but interface requires it
-        thirdName: '', // Not required for HR/Admin, but interface requires it
+        secondName: '', 
+        thirdName: '', 
         lastName: lastName,
         email: this.userFormEmail,
         password: this.userFormPassword,
-        phoneNumber: '', // Not required for HR/Admin, but interface requires it
+        phoneNumber: '', 
         displayName: this.userFormDisplayName,
-        hireDate: new Date().toISOString().split('T')[0], // Use today's date as default
-        departmentId: null, // HR/Admin might not have a department
+        hireDate: new Date().toISOString().split('T')[0],
+        departmentId: null, 
         roleId: this.userFormRoleId || null,
         status: EmployeeStatus.Active,
         createdBy: createdBy

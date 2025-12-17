@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule, ActivatedRoute, Router } from '@angular/router';
@@ -10,6 +10,7 @@ import { User } from '../../../interfaces/user.interface';
 import { EmployeeStatus } from '../../../interfaces/employeestatus.interface';
 import { AuthService } from '../../../services/auth.service';
 import { ToastService } from '../../../services/toast.service';
+import { finalize } from 'rxjs/operators';
 
 @Component({
   selector: 'app-employee-form-page',
@@ -25,29 +26,28 @@ export class EmployeeFormPage implements OnInit {
   private router = inject(Router);
   private authService = inject(AuthService);
   private toastService = inject(ToastService);
+  private cdr = inject(ChangeDetectorRef);
 
-  userId: number | null = null; // User ID (for edit mode)
+  userId: number | null = null; 
   isEditMode = false;
   isLoading = false;
   isSaving = false;
   error: string | null = null;
   success: string | null = null;
 
-  // Form fields
   firstName: string = '';
   secondName: string = '';
   thirdName: string = '';
   lastName: string = '';
   email: string = '';
   phoneNumber: string = '';
-  password: string = ''; // Required for new users
+  password: string = ''; 
   displayName: string = '';
   hireDate: string = '';
   departmentId: number | null = null;
   status: EmployeeStatus = EmployeeStatus.Onboarding;
   isActive: boolean = true;
 
-  // Dropdowns
   departments: Department[] = [];
   statusOptions = [
     { value: EmployeeStatus.Onboarding, label: 'Onboarding' },
@@ -57,15 +57,17 @@ export class EmployeeFormPage implements OnInit {
   ];
 
   ngOnInit(): void {
-    // Load departments first (always needed)
+    console.log('Employee Form - ngOnInit - Component initialized');
     this.loadDepartments();
     
-    // Check if editing
     this.route.params.subscribe(params => {
       if (params['id']) {
         this.userId = +params['id'];
         this.isEditMode = true;
+        console.log('Employee Form - Edit mode, loading user ID:', this.userId);
         this.loadUser();
+      } else {
+        console.log('Employee Form - Create mode');
       }
     });
   }
@@ -76,83 +78,159 @@ export class EmployeeFormPage implements OnInit {
       return;
     }
 
+    console.log('Employee Form - Loading user with ID:', this.userId);
     this.isLoading = true;
-    this.userService.getById(this.userId).subscribe({
-      next: (user: any) => {
-        console.log('Employee Form - Raw user response:', user);
-        
-        // Handle different response formats
-        let userData = user;
-        if (user && typeof user === 'object' && user.data) {
-          userData = user.data;
-        } else if (Array.isArray(user) && user.length > 0) {
-          userData = user[0];
-        }
+    this.error = null;
+    
+    this.firstName = '';
+    this.secondName = '';
+    this.thirdName = '';
+    this.lastName = '';
+    this.email = '';
+    this.phoneNumber = '';
+    this.displayName = '';
+    this.hireDate = '';
+    this.departmentId = null;
+    this.status = EmployeeStatus.Onboarding;
+    this.isActive = true;
+    this.cdr.detectChanges(); 
 
-        console.log('Employee Form - Processed user data:', userData);
-
-        // Populate form fields
-        this.firstName = userData.firstName || '';
-        this.secondName = userData.secondName || '';
-        this.thirdName = userData.thirdName || '';
-        this.lastName = userData.lastName || '';
-        this.email = userData.email || '';
-        this.phoneNumber = userData.phoneNumber || '';
-        this.displayName = userData.displayName || '';
-        
-        // Handle hireDate - could be string or Date
-        if (userData.hireDate) {
-          if (typeof userData.hireDate === 'string') {
-            // If it contains 'T', split it; otherwise use as is
-            this.hireDate = userData.hireDate.includes('T') 
-              ? userData.hireDate.split('T')[0] 
-              : userData.hireDate;
-          } else {
-            // If it's a Date object, format it
-            const date = new Date(userData.hireDate);
-            this.hireDate = date.toISOString().split('T')[0];
+    this.userService.getById(this.userId)
+      .pipe(
+        finalize(() => {
+          this.isLoading = false;
+          this.cdr.detectChanges();
+          console.log('Employee Form - Loading complete');
+        })
+      )
+      .subscribe({
+        next: (user: any) => {
+          console.log('Employee Form - Raw user response:', user);
+          console.log('Employee Form - Response type:', typeof user);
+          console.log('Employee Form - Is array?', Array.isArray(user));
+          
+          let userData = user;
+          if (user && typeof user === 'object') {
+            if (user.data && typeof user.data === 'object') {
+              userData = user.data;
+              console.log('Employee Form - Using user.data');
+            } else if (Array.isArray(user) && user.length > 0) {
+              userData = user[0];
+              console.log('Employee Form - Using first element of array');
+            } else if (user.id !== undefined) {
+              userData = user;
+              console.log('Employee Form - Using user directly');
+            }
+          } else if (Array.isArray(user) && user.length > 0) {
+            userData = user[0];
+            console.log('Employee Form - Using first element of array (2)');
           }
+
+          console.log('Employee Form - Processed user data:', userData);
+          console.log('Employee Form - User data keys:', userData ? Object.keys(userData) : 'null');
+
+          if (!userData || !userData.id) {
+            throw new Error('Invalid user data received');
+          }
+
+          this.firstName = userData.firstName || '';
+          this.secondName = userData.secondName || '';
+          this.thirdName = userData.thirdName || '';
+          this.lastName = userData.lastName || '';
+          this.email = userData.email || '';
+          this.phoneNumber = userData.phoneNumber || '';
+          this.displayName = userData.displayName || '';
+          
+          if (userData.hireDate) {
+            let dateValue = '';
+            if (typeof userData.hireDate === 'string') {
+              dateValue = userData.hireDate.includes('T') 
+                ? userData.hireDate.split('T')[0] 
+                : userData.hireDate;
+              if (!dateValue.match(/^\d{4}-\d{2}-\d{2}$/)) {
+                const parsedDate = new Date(dateValue);
+                if (!isNaN(parsedDate.getTime())) {
+                  dateValue = parsedDate.toISOString().split('T')[0];
+                }
+              }
+            } else {
+              const date = new Date(userData.hireDate);
+              if (!isNaN(date.getTime())) {
+                dateValue = date.toISOString().split('T')[0];
+              }
+            }
+            this.hireDate = dateValue;
+            console.log('Employee Form - Loaded hireDate:', {
+              original: userData.hireDate,
+              formatted: this.hireDate,
+              type: typeof userData.hireDate
+            });
+          } else {
+            this.hireDate = '';
+            console.log('Employee Form - No hireDate in user data');
+          }
+          
+          this.departmentId = userData.departmentId ?? null;
+          this.status = userData.status || EmployeeStatus.Onboarding;
+          this.isActive = userData.isActive !== undefined ? userData.isActive : true;
+          
+          console.log('Employee Form - Form populated with:', {
+            firstName: this.firstName,
+            secondName: this.secondName,
+            thirdName: this.thirdName,
+            lastName: this.lastName,
+            email: this.email,
+            phoneNumber: this.phoneNumber,
+            displayName: this.displayName,
+            hireDate: this.hireDate,
+            departmentId: this.departmentId,
+            status: this.status,
+            isActive: this.isActive
+          });
+          
+          this.cdr.detectChanges(); 
+        },
+        error: (err: any) => {
+          console.error('Employee Form - Error loading user:', err);
+          console.error('Employee Form - Error status:', err.status);
+          console.error('Employee Form - Error details:', JSON.stringify(err, null, 2));
+          
+          let errorMessage = 'Failed to load user data';
+          if (err.status === 404) {
+            errorMessage = 'User not found';
+          } else if (err.status === 401) {
+            errorMessage = 'Unauthorized. Please log in again.';
+          } else if (err.status === 403) {
+            errorMessage = 'Access denied. You do not have permission to view this user.';
+          } else if (err.error?.message) {
+            errorMessage = err.error.message;
+          } else if (err.message) {
+            errorMessage = err.message;
+          }
+          
+          this.error = errorMessage;
+          this.toastService.error(errorMessage);
+          this.cdr.detectChanges(); 
         }
-        
-        this.departmentId = userData.departmentId ?? null;
-        this.status = userData.status || EmployeeStatus.Onboarding;
-        this.isActive = userData.isActive !== undefined ? userData.isActive : true;
-        
-        console.log('Employee Form - Form populated with:', {
-          firstName: this.firstName,
-          lastName: this.lastName,
-          email: this.email,
-          departmentId: this.departmentId,
-          status: this.status,
-          isActive: this.isActive
-        });
-        
-        this.isLoading = false;
-      },
-      error: (err: any) => {
-        console.error('Employee Form - Error loading user:', err);
-        console.error('Employee Form - Error details:', JSON.stringify(err, null, 2));
-        this.error = 'Failed to load user data. Please check console for details.';
-        this.isLoading = false;
-      }
-    });
+      });
   }
 
   loadDepartments(): void {
     console.log('Employee Form - Starting to load departments...');
+    this.departments = []; 
+    this.cdr.detectChanges(); 
+    
     this.departmentService.getAll().subscribe({
       next: (departments: any) => {
         console.log('Employee Form - Raw response from API:', departments);
         console.log('Employee Form - Response type:', typeof departments);
         console.log('Employee Form - Is array?', Array.isArray(departments));
         
-        // Handle different response formats
         let deptList: Department[] = [];
         if (Array.isArray(departments)) {
           deptList = departments;
           console.log('Employee Form - Departments is direct array:', deptList.length, 'items');
         } else if (departments && typeof departments === 'object') {
-          // Check for common response wrapper formats
           if (Array.isArray((departments as any).data)) {
             deptList = (departments as any).data;
             console.log('Employee Form - Found departments in .data property:', deptList.length, 'items');
@@ -163,7 +241,6 @@ export class EmployeeFormPage implements OnInit {
             deptList = (departments as any).items;
             console.log('Employee Form - Found departments in .items property:', deptList.length, 'items');
           } else {
-            // Try to extract array from any property
             const keys = Object.keys(departments);
             console.log('Employee Form - Response object keys:', keys);
             for (const key of keys) {
@@ -178,11 +255,8 @@ export class EmployeeFormPage implements OnInit {
         
         console.log('Employee Form - Processed department list before filtering:', deptList);
         
-        // Show all departments, filter only if isActive is explicitly false
-        // Handle cases where isActive might not be set
         this.departments = deptList.filter(dept => {
-          // Include department if isActive is true, undefined, or null
-          // Only exclude if explicitly false
+         
           const isActive = (dept as any).isActive;
           const include = isActive !== false;
           if (!include) {
@@ -198,18 +272,21 @@ export class EmployeeFormPage implements OnInit {
           console.warn('Employee Form - No departments available after filtering. Raw count:', deptList.length);
           console.warn('Employee Form - Raw response was:', JSON.stringify(departments, null, 2));
         }
+        
+        this.cdr.detectChanges(); 
       },
       error: (err: any) => {
+        console.error('Employee Form - Error loading departments:', err);
+        this.departments = [];
+        this.cdr.detectChanges(); 
         console.error('Employee Form - Error loading departments:', err);
         console.error('Employee Form - Error status:', err.status);
         console.error('Employee Form - Error message:', err.message);
         console.error('Employee Form - Error details:', JSON.stringify(err, null, 2));
         
-        // Check if it's a 403 Forbidden error
         if (err.status === 403) {
           console.error('Employee Form - 403 Forbidden: Token may be missing, expired, or user lacks permissions.');
           
-          // Check if token exists
           const token = localStorage.getItem('authToken');
           const currentUser = localStorage.getItem('currentUser');
           
@@ -217,7 +294,6 @@ export class EmployeeFormPage implements OnInit {
             console.error('Employee Form - No authentication token found. User may need to log in again.');
             this.error = 'Authentication required. Please log in again.';
           } else {
-            // Decode token to check role (basic check)
             try {
               const tokenParts = token.split('.');
               if (tokenParts.length === 3) {
@@ -263,7 +339,6 @@ export class EmployeeFormPage implements OnInit {
     this.error = null;
     this.success = null;
 
-    // Validation - all required fields
     if (!this.firstName || !this.secondName || !this.thirdName || !this.lastName || 
         !this.email || !this.phoneNumber || !this.displayName || !this.hireDate) {
       this.error = 'Please fill in all required fields';
@@ -275,7 +350,6 @@ export class EmployeeFormPage implements OnInit {
       return;
     }
 
-    // For new users: password is required
     if (!this.isEditMode && !this.password) {
       this.error = 'Password is required for new employees';
       return;
@@ -287,52 +361,182 @@ export class EmployeeFormPage implements OnInit {
     const createdBy = currentUser?.userId || null;
 
     if (this.isEditMode && this.userId) {
-      // Update existing user (employee)
-      const updateDto: UpdateUser = {
+      let statusValue: EmployeeStatus;
+      if (typeof this.status === 'string') {
+        const parsed = parseInt(this.status, 10);
+        statusValue = (isNaN(parsed) ? EmployeeStatus.Onboarding : parsed) as EmployeeStatus;
+        console.log('Employee Form - Converted status from string:', this.status, 'to number:', statusValue);
+      } else if (typeof this.status === 'number') {
+        statusValue = this.status as EmployeeStatus;
+        console.log('Employee Form - Status is already a number:', statusValue);
+      } else {
+        statusValue = EmployeeStatus.Onboarding;
+        console.log('Employee Form - Status defaulting to Onboarding');
+      }
+
+      let formattedHireDate = this.hireDate;
+      if (formattedHireDate) {
+        if (formattedHireDate.includes('/')) {
+          const parts = formattedHireDate.split('/');
+          if (parts.length === 3) {
+            if (parseInt(parts[0]) > 12) {
+              formattedHireDate = `${parts[2]}-${parts[1].padStart(2, '0')}-${parts[0].padStart(2, '0')}`;
+            } else {
+              formattedHireDate = `${parts[2]}-${parts[0].padStart(2, '0')}-${parts[1].padStart(2, '0')}`;
+            }
+          }
+        } else if (!formattedHireDate.match(/^\d{4}-\d{2}-\d{2}$/)) {
+          const date = new Date(formattedHireDate);
+          if (!isNaN(date.getTime())) {
+            formattedHireDate = date.toISOString().split('T')[0];
+          }
+        }
+      }
+
+      console.log('Employee Form - Original hireDate:', this.hireDate);
+      console.log('Employee Form - Formatted hireDate:', formattedHireDate);
+
+      const updateDto: any = {
         firstName: this.firstName.trim(),
         secondName: this.secondName.trim(),
         thirdName: this.thirdName.trim(),
         lastName: this.lastName.trim(),
         email: this.email.trim(),
-        password: this.password || undefined, // Optional for updates
         phoneNumber: this.phoneNumber.trim(),
         displayName: this.displayName.trim(),
-        hireDate: this.hireDate,
+        hireDate: formattedHireDate, 
         isActive: this.isActive,
         departmentId: this.departmentId || null,
-        roleId: 2, // Employee role
-        status: this.status,
+        roleId: 2,
+        status: statusValue, 
         updatedBy: createdBy || null
       };
 
-      this.userService.update(this.userId, updateDto).subscribe({
-        next: () => {
+      if (this.password && this.password.trim().length > 0) {
+        updateDto.password = this.password.trim();
+      }
+
+      console.log('Employee Form - Updating employee with DTO:', updateDto);
+      console.log('Employee Form - Status value (type):', statusValue, typeof statusValue);
+      console.log('Employee Form - Status enum check:', {
+        value: statusValue,
+        type: typeof statusValue,
+        isNumber: typeof statusValue === 'number',
+        EmployeeStatusOnboarding: EmployeeStatus.Onboarding,
+        EmployeeStatusActive: EmployeeStatus.Active
+      });
+      console.log('Employee Form - Update DTO JSON:', JSON.stringify(updateDto, null, 2));
+      console.log('Employee Form - User ID:', this.userId);
+
+      if (updateDto.departmentId !== null && updateDto.departmentId !== undefined) {
+        updateDto.departmentId = Number(updateDto.departmentId);
+      }
+      if (updateDto.roleId !== null && updateDto.roleId !== undefined) {
+        updateDto.roleId = Number(updateDto.roleId);
+      }
+      if (updateDto.updatedBy !== null && updateDto.updatedBy !== undefined) {
+        updateDto.updatedBy = Number(updateDto.updatedBy);
+      }
+      
+      console.log('Employee Form - Final DTO after number conversion:', JSON.stringify(updateDto, null, 2));
+      console.log('Employee Form - HireDate in DTO:', updateDto.hireDate);
+      console.log('Employee Form - HireDate type:', typeof updateDto.hireDate);
+      console.log('Employee Form - HireDate format check:', updateDto.hireDate?.match(/^\d{4}-\d{2}-\d{2}$/) ? 'Valid YYYY-MM-DD' : 'Invalid format');
+
+      this.userService.update(this.userId, updateDto as UpdateUser).subscribe({
+        next: (response: any) => {
+          console.log('Employee Form - Update successful:', response);
+          console.log('Employee Form - Response data:', JSON.stringify(response, null, 2));
+          
+          let updatedEmployee = response;
+          if (response && typeof response === 'object') {
+            if (response.data) {
+              updatedEmployee = response.data;
+            } else if (Array.isArray(response) && response.length > 0) {
+              updatedEmployee = response[0];
+            }
+          }
+          
+          console.log('Employee Form - Updated employee data:', updatedEmployee);
+          console.log('Employee Form - Updated hireDate in response:', updatedEmployee?.hireDate);
+          
           this.success = 'Employee updated successfully';
           this.isSaving = false;
+          this.toastService.success('Employee updated successfully');
+          this.cdr.detectChanges();
+          
           setTimeout(() => {
-            this.router.navigate(['/employees']);
-          }, 1500);
+            const refreshTimestamp = Date.now();
+            console.log('Employee Form - Navigating to employees list with refresh:', refreshTimestamp);
+            this.router.navigate(['/employees'], { 
+              queryParams: { refresh: refreshTimestamp },
+              queryParamsHandling: 'merge'
+            }).then((success) => {
+              console.log('Employee Form - Navigation result:', success);
+              if (success) {
+                console.log('Employee Form - Navigation successful, list should reload');
+              } else {
+                console.warn('Employee Form - Navigation may have failed');
+              }
+            }).catch((err) => {
+              console.error('Employee Form - Navigation error:', err);
+            });
+          }, 1000); 
         },
         error: (err: any) => {
-          console.error('Error updating employee:', err);
-          this.error = err.error?.message || 'Failed to update employee';
+          console.error('Employee Form - Error updating employee:', err);
+          console.error('Employee Form - Error status:', err.status);
+          console.error('Employee Form - Error message:', err.message);
+          console.error('Employee Form - Error details:', JSON.stringify(err, null, 2));
+          console.error('Employee Form - Error error object:', err.error);
+          
+          let errorMessage = 'Failed to update employee';
+          
+          if (err.status === 400) {
+            if (err.error?.message) {
+              errorMessage = err.error.message;
+            } else if (err.error?.errors) {
+              const validationErrors = err.error.errors;
+              const errorMessages = Object.keys(validationErrors).map(key => {
+                return `${key}: ${Array.isArray(validationErrors[key]) ? validationErrors[key].join(', ') : validationErrors[key]}`;
+              });
+              errorMessage = `Validation errors: ${errorMessages.join('; ')}`;
+            } else if (typeof err.error === 'string') {
+              errorMessage = err.error;
+            } else {
+              errorMessage = 'Invalid data. Please check all fields and try again.';
+            }
+          } else if (err.status === 401) {
+            errorMessage = 'Unauthorized. Please log in again.';
+          } else if (err.status === 403) {
+            errorMessage = 'Access denied. You do not have permission to update employees.';
+          } else if (err.status === 404) {
+            errorMessage = 'Employee not found.';
+          } else if (err.error?.message) {
+            errorMessage = err.error.message;
+          } else if (err.message) {
+            errorMessage = err.message;
+          }
+          
+          this.error = errorMessage;
           this.isSaving = false;
+          this.toastService.error(errorMessage);
+          this.cdr.detectChanges();
         }
       });
     } else {
-      // Create new user (employee) - employees are users with roleId=2
       const createDto: CreateUser = {
         firstName: this.firstName.trim(),
         secondName: this.secondName.trim(),
         thirdName: this.thirdName.trim(),
         lastName: this.lastName.trim(),
         email: this.email.trim(),
-        password: this.password, // Required for new users
+        password: this.password,
         phoneNumber: this.phoneNumber.trim(),
         displayName: this.displayName.trim(),
         hireDate: this.hireDate,
         departmentId: this.departmentId || null,
-        roleId: 2, // Employee role
+        roleId: 2,
         status: this.status || EmployeeStatus.Onboarding,
         createdBy: createdBy || null
       };
@@ -356,7 +560,6 @@ export class EmployeeFormPage implements OnInit {
           console.error('Employee Form - Error error:', err.error);
           console.error('Employee Form - Full error object:', JSON.stringify(err, null, 2));
           
-          // Extract detailed error message from backend response
           let errorMessage = 'Failed to create employee';
           if (err.error) {
             if (typeof err.error === 'string') {
@@ -366,7 +569,6 @@ export class EmployeeFormPage implements OnInit {
             } else if (err.error.title) {
               errorMessage = err.error.title;
             } else if (err.error.errors) {
-              // Model validation errors
               const validationErrors = Object.values(err.error.errors).flat();
               errorMessage = validationErrors.join(', ');
             }

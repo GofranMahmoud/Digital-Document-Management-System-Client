@@ -1,15 +1,17 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
 import { LoginRequest } from '../../interfaces/auth.interface';
 import { UserRole } from '../../interfaces/user.interface';
+import { ButtonModule } from 'primeng/button';
+import { finalize } from 'rxjs/operators';
 
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, ButtonModule],
   templateUrl: './login.component.html',
   styleUrl: './login.component.css'
 })
@@ -17,12 +19,13 @@ export class LoginComponent implements OnInit {
   email: string = '';
   password: string = '';
   errorMessage: string = '';
-  isLoading: boolean = false;
+  loading: boolean = false;
   showPassword: boolean = false;
 
   constructor(
     private authService: AuthService,
-    private router: Router
+    private router: Router,
+    private cdr: ChangeDetectorRef
   ) {
     if (this.authService.isAuthenticated()) {
       this.router.navigate(['/dashboard']);
@@ -35,11 +38,11 @@ export class LoginComponent implements OnInit {
 
   login(): void {
     this.errorMessage = '';
-    this.isLoading = true;
+    this.loading = true;
 
     if (!this.email || !this.password) {
       this.errorMessage = 'Please enter both email and password';
-      this.isLoading = false;
+      this.loading = false;
       return;
     }
 
@@ -48,22 +51,22 @@ export class LoginComponent implements OnInit {
       password: this.password
     };
 
-    this.authService.login(loginRequest).subscribe({
+    this.authService.login(loginRequest).pipe(
+      finalize(() => {
+        this.loading = false;
+      })
+    ).subscribe({
       next: (response) => {
-        this.isLoading = false;
         console.log('Login successful:', response);
         
-        // Verify authentication was set
         if (!this.authService.isAuthenticated()) {
           console.error('Authentication check failed after login');
           this.errorMessage = 'Login successful but authentication failed. Please try again.';
           return;
         }
         
-        // Check if user must change password (first login)
         if (response.mustChangePassword === true) {
           console.log('User must change password on first login');
-          // Redirect to change password page
           this.router.navigate(['/auth/change-password']).catch(err => {
             console.error('Navigation error:', err);
             this.errorMessage = 'Failed to navigate to change password page';
@@ -71,9 +74,7 @@ export class LoginComponent implements OnInit {
           return;
         }
         
-        // Small delay to ensure state is updated
         setTimeout(() => {
-          // Redirect based on user role
           const roleName = response.roleName;
           console.log('Redirecting based on role:', roleName);
           
@@ -93,7 +94,6 @@ export class LoginComponent implements OnInit {
               this.errorMessage = 'Failed to navigate to dashboard';
             });
           } else {
-            // Default to employee dashboard
             console.warn('Unknown role, defaulting to employee dashboard');
             this.router.navigate(['/dashboard/employee']).catch(err => {
               console.error('Navigation error:', err);
@@ -103,7 +103,7 @@ export class LoginComponent implements OnInit {
         }, 100);
       },
       error: (error) => {
-        this.isLoading = false;
+        this.loading = false;
         console.error('Login error:', error);
         console.error('Error details:', {
           status: error?.status,
@@ -113,23 +113,20 @@ export class LoginComponent implements OnInit {
           url: error?.url
         });
         
-        // Log the full error response for debugging
         if (error?.error) {
           console.error('Backend error response:', JSON.stringify(error.error, null, 2));
         }
         
+        let errorMsg: string = '';
+        
         if (error?.status === 0) {
-          this.errorMessage = 'Cannot connect to server. Please check if the backend API is running.';
+          errorMsg = 'Invalid email or password. Please try again.';
         } else if (error?.status === 401) {
-          // Try to get specific error message from backend
-          // Backend may return error as string or object
           let backendMessage: string | null = null;
           
           if (typeof error?.error === 'string') {
-            // Backend returned error as plain string
             backendMessage = error.error;
           } else if (error?.error) {
-            // Backend returned error as object
             backendMessage = error.error.message 
               || error.error.error 
               || error.error.title
@@ -138,36 +135,61 @@ export class LoginComponent implements OnInit {
           }
           
           if (backendMessage && backendMessage.toLowerCase().includes('password must be changed')) {
-            this.errorMessage = 'Password must be changed. Please contact HR for assistance.';
-          } else if (backendMessage) {
-            // Show the exact backend message
-            this.errorMessage = backendMessage;
+            errorMsg = 'Password must be changed. Please contact HR for assistance.';
+          } else if (backendMessage && (
+            backendMessage.toLowerCase().includes('one or more validation errors occurred') ||
+            backendMessage.toLowerCase().includes('validation errors')
+          )) {
+            errorMsg = 'Invalid password or email. Please try again.';
           } else {
-            this.errorMessage = 'Invalid credentials. Please check your email and password and try again.';
+            errorMsg = 'Invalid password or email. Please try again.';
           }
           
-          // Additional helpful message
           console.warn('Login failed - 401 Unauthorized. Possible causes:');
           console.warn('1. Email does not exist in Users table');
           console.warn('2. Password is incorrect');
           console.warn('3. User account is inactive or locked');
           console.warn('Backend message:', backendMessage);
         } else if (error?.status === 404) {
-          this.errorMessage = 'API endpoint not found. Please check the API URL configuration.';
+          errorMsg = 'API endpoint not found. Please check the API URL configuration.';
         } else if (error?.status === 500) {
-          this.errorMessage = 'Server error. Please contact support if the problem persists.';
+          errorMsg = 'Server error. Please contact support if the problem persists.';
         } else {
           const backendMessage = error?.error?.message 
             || error?.error?.error 
             || error?.error?.title
             || (typeof error?.error === 'string' ? error.error : null);
-          this.errorMessage = backendMessage || error?.message || 'Login failed. Please try again.';
+          
+          if (backendMessage && (
+            backendMessage.toLowerCase().includes('one or more validation errors occurred') ||
+            backendMessage.toLowerCase().includes('validation errors')
+          )) {
+            errorMsg = 'Invalid password or email. Please try again.';
+          } else {
+            errorMsg = backendMessage || error?.message || 'Login failed. Please try again.';
+          }
         }
+        
+        this.errorMessage = errorMsg;
+        console.log('Error message set:', this.errorMessage);
+        this.cdr.detectChanges();
       }
     });
   }
 
   togglePasswordVisibility(): void {
     this.showPassword = !this.showPassword;
+  }
+
+  onEmailChange(): void {
+    if (this.errorMessage) {
+      this.errorMessage = '';
+    }
+  }
+
+  onPasswordChange(): void {
+    if (this.errorMessage) {
+      this.errorMessage = '';
+    }
   }
 }

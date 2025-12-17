@@ -15,13 +15,11 @@
   <app-loading-spinner *ngIf="isLoading" />
 
   <div *ngIf="!isLoading" class="reports-content">
-    <!-- Show message if no data -->
     <div *ngIf="totalUsers === 0 && totalDepartments === 0 && departmentBreakdown.length === 0" class="empty-state">
       <div class="empty-icon">📊</div>
       <h3>No Data Available</h3>
       <p>Reports will appear here once there is data in the system.</p>
     </div>
-    <!-- User Reports -->
     <div class="report-section">
       <h2>User Reports</h2>
       <div class="stats-grid">
@@ -59,7 +57,6 @@
       </div>
     </div>
 
-    <!-- Role Breakdown -->
     <div class="report-section">
       <h2>Role Breakdown</h2>
       <div class="breakdown-list">
@@ -73,7 +70,6 @@
       </div>
     </div>
 
-    <!-- Department Overview -->
     <div class="report-section">
       <h2>Department Overview</h2>
       <div class="breakdown-list">
@@ -95,7 +91,6 @@
       </div>
     </div>
 
-    <!-- Task Progress Per Employee -->
     <div class="report-section">
       <h2>Task Progress Per Employee</h2>
       <div class="task-progress-list">
@@ -131,7 +126,6 @@
       </div>
     </div>
 
-    <!-- Document Status -->
     <div class="report-section">
       <h2>Document Status</h2>
       <div class="document-status-grid">
@@ -169,7 +163,6 @@
       </div>
     </div>
 
-    <!-- Activity Reports -->
     <div class="report-section" *ngIf="statistics">
       <h2>Activity Reports</h2>
       <div class="activity-stats">

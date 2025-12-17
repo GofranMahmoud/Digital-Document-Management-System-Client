@@ -22,7 +22,6 @@ import { Location } from '@angular/common';
       border: 1px solid #d1d5db;
       border-radius: 8px;
       color: #111827;
-      cursor: pointer;
       font-size: 14px;
       font-weight: 500;
       transition: all 0.2s;

@@ -18,14 +18,12 @@ export class ConfigService {
             console.log('Config loaded, API URL:', this.config.apiUrl);
         } catch (error) {
             console.error('Error loading configuration:', error);
-            // Don't reject, use default
             console.warn('Using default API URL: https://localhost:7175/api');
         }
     }
 
     get apiUrl(): string {
-        // Default API URL if config is not loaded
-        // Use full URL to avoid proxy issues
+     
         return this.config?.apiUrl || 'https://localhost:7175/api';
     }
 

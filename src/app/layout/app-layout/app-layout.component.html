@@ -1,16 +1,13 @@
 <app-toast />
 <div class="app-layout-container">
-  <!-- Sidebar -->
   <aside class="sidebar" [class.hidden]="!sidebarVisible" [class.sidebar-collapsed]="sidebarVisible && sidebarCollapsed">
     <div class="sidebar-header">
       <div class="logo">
-        <!-- <div class="logo-icon">📋</div> -->
         <div class="logo-text" *ngIf="sidebarVisible && !sidebarCollapsed">
           <h2>Digital Document & Onboarding Portal</h2>
         </div>
       </div>
       <button class="sidebar-toggle" (click)="toggleSidebar()" *ngIf="sidebarVisible">
-        <!-- <i class="pi pi-angle-left"></i> -->
       </button>
     </div>
 
@@ -40,27 +37,19 @@
     </div>
   </aside>
 
-  <!-- Main Content -->
   <div class="main-content">
-    <!-- Top Header -->
     <header class="top-header">
       <div class="header-left">
         <button class="menu-toggle" (click)="toggleSidebar()" [title]="sidebarVisible ? 'Hide Sidebar' : 'Show Sidebar'">
           <i class="pi pi-angle-left"></i>
         </button>
-        <!-- <div class="search-bar">
-          <i class="pi pi-search"></i>
-          <input type="text" placeholder="Search..." />
-        </div> -->
+     
       </div>
       <div class="header-right">
         <button class="theme-toggle" (click)="toggleTheme()" [title]="isDarkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'">
           <i [class]="isDarkMode ? 'pi pi-sun' : 'pi pi-moon'"></i>
         </button>
-        <!-- <button class="notification-btn">
-          <i class="pi pi-bell"></i>
-          <span class="badge">3</span>
-        </button> -->
+        
         <div class="user-menu-wrapper">
           <div class="user-avatar-small" (click)="toggleUserMenu()">
             {{ currentUser?.displayName?.charAt(0) || 'U' }}
@@ -85,7 +74,6 @@
       </div>
     </header>
 
-    <!-- Page Content -->
     <main class="page-content">
       <router-outlet></router-outlet>
     </main>

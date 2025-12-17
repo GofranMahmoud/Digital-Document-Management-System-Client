@@ -11,7 +11,6 @@ import { RouterModule } from '@angular/router';
   styleUrl: './system-settings-page.css'
 })
 export class SystemSettingsPage implements OnInit {
-  // Email Settings
   smtpServer: string = '';
   smtpPort: number = 587;
   smtpUsername: string = '';
@@ -19,12 +18,10 @@ export class SystemSettingsPage implements OnInit {
   fromEmail: string = '';
   enableNotifications: boolean = true;
 
-  // Storage Settings
   storageType: string = 'local';
   maxFileSize: number = 10; // MB
   allowedFileTypes: string = 'pdf';
 
-  // PDF Settings
   pdfTemplate: string = 'default';
   includeLogo: boolean = true;
   companyName: string = '';
@@ -38,7 +35,6 @@ export class SystemSettingsPage implements OnInit {
   }
 
   loadSettings(): void {
-    // Load settings from localStorage or API
     const savedSettings = localStorage.getItem('systemSettings');
     if (savedSettings) {
       const settings = JSON.parse(savedSettings);
@@ -51,7 +47,6 @@ export class SystemSettingsPage implements OnInit {
     this.error = null;
     this.success = null;
 
-    // Simulate API call
     setTimeout(() => {
       const settings = {
         smtpServer: this.smtpServer,

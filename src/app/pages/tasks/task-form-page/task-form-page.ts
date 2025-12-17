@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule, ActivatedRoute, Router } from '@angular/router';
@@ -10,6 +10,8 @@ import { Employee } from '../../../interfaces/employee.interface';
 import { TaskTemplate } from '../../../interfaces/tasktemplate.interface';
 import { TaskStatus } from '../../../interfaces/taskstatus.interface';
 import { AuthService } from '../../../services/auth.service';
+import { ToastService } from '../../../services/toast.service';
+import { tap, finalize } from 'rxjs/operators';
 
 @Component({
   selector: 'app-task-form-page',
@@ -25,6 +27,8 @@ export class TaskFormPage implements OnInit {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private authService = inject(AuthService);
+  private toastService = inject(ToastService);
+  private cdr = inject(ChangeDetectorRef);
 
   taskId: number | null = null;
   isEditMode = false;
@@ -33,7 +37,6 @@ export class TaskFormPage implements OnInit {
   error: string | null = null;
   success: string | null = null;
 
-  // Form fields
   employeeId: number | null = null;
   taskTemplateId: number | null = null;
   title: string = '';
@@ -41,9 +44,10 @@ export class TaskFormPage implements OnInit {
   dueDate: string = '';
   status: TaskStatus = TaskStatus.Pending;
 
-  // Dropdowns
   employees: Employee[] = [];
   taskTemplates: TaskTemplate[] = [];
+  isLoadingEmployees = true;
+  isLoadingTemplates = true;
   statusOptions = [
     { value: TaskStatus.Pending, label: 'Pending' },
     { value: TaskStatus.InProgress, label: 'In Progress' },
@@ -52,44 +56,99 @@ export class TaskFormPage implements OnInit {
   ];
 
   ngOnInit(): void {
-    // Check if editing first
+    console.log('TaskFormPage - ngOnInit - Loading employees and templates');
+    this.loadEmployees();
+    this.loadTaskTemplates();
+
     this.route.params.subscribe(params => {
       if (params['id']) {
         this.taskId = +params['id'];
         this.isEditMode = true;
+        console.log('TaskFormPage - Edit mode, loading task:', this.taskId);
         this.loadTask();
       } else {
-        // Only load data if not editing (or after task loads)
-        this.loadEmployees();
-        this.loadTaskTemplates();
+        console.log('TaskFormPage - Create mode');
       }
     });
   }
 
   loadEmployees(): void {
-    this.userService.getAllEmployees().subscribe({
-      next: (employees) => {
-        this.employees = (employees || []).filter(emp => emp.isActive);
-      },
-      error: (err) => {
-        console.error('Error loading employees:', err);
-        this.employees = [];
-        // Don't show error, just use empty array
-      }
-    });
+    console.log('TaskFormPage - Loading employees...');
+    this.isLoadingEmployees = true;
+    this.employees = []; 
+    this.cdr.detectChanges(); 
+    
+    this.userService.getAllEmployees()
+      .pipe(
+        tap(employees => console.log('TaskFormPage - Raw employees response:', employees)),
+        finalize(() => {
+          this.isLoadingEmployees = false;
+          this.cdr.detectChanges(); 
+          console.log('TaskFormPage - Employees loading complete. Count:', this.employees.length);
+        })
+      )
+      .subscribe({
+        next: (employees) => {
+          console.log('TaskFormPage - Employees loaded:', employees?.length || 0);
+          console.log('TaskFormPage - Employees data:', employees);
+          
+          if (Array.isArray(employees)) {
+            this.employees = employees.filter(emp => emp.isActive !== false);
+            console.log('TaskFormPage - Active employees after filter:', this.employees.length);
+          } else {
+            console.error('TaskFormPage - Employees response is not an array:', typeof employees);
+            this.employees = [];
+          }
+          
+          this.cdr.detectChanges();
+        },
+        error: (err) => {
+          console.error('TaskFormPage - Error loading employees:', err);
+          console.error('TaskFormPage - Error details:', JSON.stringify(err, null, 2));
+          this.employees = [];
+          this.toastService.error('Failed to load employees. Please refresh the page.');
+          this.cdr.detectChanges();
+        }
+      });
   }
 
   loadTaskTemplates(): void {
-    this.templateService.getActive().subscribe({
-      next: (templates) => {
-        this.taskTemplates = templates || [];
-      },
-      error: (err) => {
-        console.error('Error loading task templates:', err);
-        this.taskTemplates = [];
-        // Don't show error, just use empty array
-      }
-    });
+    console.log('TaskFormPage - Loading task templates...');
+    this.isLoadingTemplates = true;
+    this.taskTemplates = []; 
+    this.cdr.detectChanges(); 
+    
+    this.templateService.getActive()
+      .pipe(
+        tap(templates => console.log('TaskFormPage - Raw templates response:', templates)),
+        finalize(() => {
+          this.isLoadingTemplates = false;
+          this.cdr.detectChanges(); 
+          console.log('TaskFormPage - Templates loading complete. Count:', this.taskTemplates.length);
+        })
+      )
+      .subscribe({
+        next: (templates) => {
+          console.log('TaskFormPage - Task templates loaded:', templates?.length || 0);
+          console.log('TaskFormPage - Templates data:', templates);
+          
+          if (Array.isArray(templates)) {
+            this.taskTemplates = templates;
+          } else {
+            console.error('TaskFormPage - Templates response is not an array:', typeof templates);
+            this.taskTemplates = [];
+          }
+          
+          this.cdr.detectChanges(); 
+        },
+        error: (err) => {
+          console.error('TaskFormPage - Error loading task templates:', err);
+          console.error('TaskFormPage - Error details:', JSON.stringify(err, null, 2));
+          this.taskTemplates = [];
+          this.toastService.error('Failed to load task templates. Please refresh the page.');
+          this.cdr.detectChanges(); 
+        }
+      });
   }
 
   onTemplateChange(): void {
@@ -99,7 +158,6 @@ export class TaskFormPage implements OnInit {
         this.title = template.name;
         this.description = template.description || '';
         
-        // Set default due date if template has defaultDueDays
         if (template.defaultDueDays && !this.dueDate) {
           const dueDate = new Date();
           dueDate.setDate(dueDate.getDate() + template.defaultDueDays);
@@ -118,6 +176,7 @@ export class TaskFormPage implements OnInit {
     this.isLoading = true;
     this.taskService.getById(this.taskId).subscribe({
       next: (task) => {
+        console.log('TaskFormPage - Task loaded:', task);
         this.employeeId = task.employeeId;
         this.taskTemplateId = task.taskTemplateId;
         this.title = task.title;
@@ -125,17 +184,11 @@ export class TaskFormPage implements OnInit {
         this.dueDate = task.dueDate ? task.dueDate.split('T')[0] : '';
         this.status = task.status;
         this.isLoading = false;
-        // Load employees and templates after task loads
-        this.loadEmployees();
-        this.loadTaskTemplates();
       },
       error: (err) => {
-        console.error('Error loading task:', err);
+        console.error('TaskFormPage - Error loading task:', err);
         this.error = 'Failed to load task data';
         this.isLoading = false;
-        // Still load employees and templates even if task fails
-        this.loadEmployees();
-        this.loadTaskTemplates();
       }
     });
   }
@@ -144,7 +197,6 @@ export class TaskFormPage implements OnInit {
     this.error = null;
     this.success = null;
 
-    // Validation
     if (!this.employeeId || !this.taskTemplateId || !this.title) {
       this.error = 'Please fill in all required fields';
       return;
@@ -153,7 +205,6 @@ export class TaskFormPage implements OnInit {
     this.isSaving = true;
 
     if (this.isEditMode && this.taskId) {
-      // Update existing task
       const updateDto: UpdateEmployeeTask = {
         title: this.title,
         description: this.description || null,
@@ -175,7 +226,6 @@ export class TaskFormPage implements OnInit {
         }
       });
     } else {
-      // Create new task
       const createDto: CreateEmployeeTask = {
         employeeId: this.employeeId!,
         taskTemplateId: this.taskTemplateId!,

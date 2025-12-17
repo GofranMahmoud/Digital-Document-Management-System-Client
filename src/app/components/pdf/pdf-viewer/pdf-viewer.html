@@ -1,1 +1,20 @@
-<p>pdf-viewer works!</p>
+<div class="pdf-viewer-container">
+  <div *ngIf="isLoading" class="pdf-loading">
+    <div class="spinner"></div>
+    <p>Loading PDF...</p>
+  </div>
+
+  <div *ngIf="error" class="pdf-error">
+    <p>{{ error }}</p>
+  </div>
+
+  <iframe
+    *ngIf="safePdfUrl && !isLoading && !error"
+    [src]="safePdfUrl"
+    [style.width]="width"
+    [style.height]="height"
+    class="pdf-iframe"
+    frameborder="0"
+    type="application/pdf">
+  </iframe>
+</div>

@@ -9,7 +9,7 @@ export interface CreateEmployee {
   hireDate: string; 
   departmentId?: number | null;
   phoneNumber: string;
-  userId: number; // Required: UserId of ready User (Role=Employee, IsActive=true, not linked to any Employee)
+  userId: number; 
   createdBy?: number | null;
 }
 
@@ -39,11 +39,11 @@ export interface UpdateEmployee {
   thirdName: string;
   lastName: string;
   email: string;
-  hireDate: string; // DateOnly → string
+  hireDate: string; 
   isActive: boolean;
   departmentId?: number | null;
   phoneNumber: string;
-  password?: string | null; // Optional: new password for user account
+  password?: string | null; 
   status: EmployeeStatus;
   updatedBy?: number | null;
 }

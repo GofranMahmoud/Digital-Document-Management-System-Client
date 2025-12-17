@@ -14,103 +14,85 @@
   </div>
 
   <div *ngIf="!isLoading && !error" class="documents-form">
-    <!-- Search and Filter Section -->
-    <div class="form-section">
-      <h2>Search & Filter</h2>
-      
-      <div class="form-row">
-        <div class="form-group">
-          <label for="searchTerm">Search Documents</label>
-          <div class="search-input-wrapper">
-            <i class="pi pi-search search-icon"></i>
-            <input
-              type="text"
-              id="searchTerm"
-              [(ngModel)]="searchTerm"
-              name="searchTerm"
-              class="form-input"
-              placeholder="Search by document name or task..."
-            />
-          </div>
-        </div>
-
-        <div class="form-group">
-          <label for="selectedTaskId">Filter by Task</label>
-          <select
-            id="selectedTaskId"
-            [(ngModel)]="selectedTaskId"
-            name="selectedTaskId"
-            class="form-input"
-          >
-            <option [ngValue]="null">All Tasks</option>
-            <option *ngFor="let task of tasks" [ngValue]="task.id">
-              {{ task.title }}
-            </option>
-          </select>
-        </div>
+    <div class="filters-section">
+      <div class="search-bar">
+        <input
+          type="text"
+          id="searchTerm"
+          [(ngModel)]="searchTerm"
+          name="searchTerm"
+          class="search-input"
+          placeholder="Search by document name or task..."
+          (keyup.enter)="onSearch()"
+        />
+        <button
+          (click)="onSearch()"
+          class="btn-search"
+          type="button"
+        >
+          Search
+        </button>
+        <button
+          (click)="resetTaskSearch()"
+          class="btn-reset"
+          type="button"
+        >
+          Reset
+        </button>
       </div>
 
-      <div class="form-row" *ngIf="searchTerm || selectedTaskId">
-        <div class="form-group">
-          <button
-            (click)="clearFilters()"
-            class="btn-secondary"
-            type="button"
-          >
-            <i class="pi pi-times"></i> Clear Filters
-          </button>
-        </div>
+      <div class="filter-chips">
+        <select
+          id="selectedTaskId"
+          [(ngModel)]="selectedTaskId"
+          name="selectedTaskId"
+          class="filter-select"
+          (change)="onSearch()"
+        >
+          <option [ngValue]="null">All Tasks</option>
+          <option *ngFor="let task of tasks" [ngValue]="task.id">
+            {{ task.title }}
+          </option>
+        </select>
+
+        <button (click)="clearFilters()" class="btn-clear">Clear Filters</button>
       </div>
     </div>
 
-    <!-- Documents List Section -->
-    <div class="form-section" *ngIf="filteredDocuments.length > 0">
+    <div class="documents-section" *ngIf="filteredDocuments.length > 0">
       <h2>My Documents</h2>
       
       <div *ngFor="let taskId of getTaskKeys()" class="task-group">
         <h3 class="task-group-title">{{ getTaskTitle(taskId) }}</h3>
         <div class="documents-grid">
           <div *ngFor="let doc of groupedDocuments[taskId]" class="document-card">
-            <div class="document-header">
-              <div class="document-icon">
-                <i class="pi pi-file-pdf"></i>
-              </div>
-              <div class="document-info">
-                <h4 class="document-name">{{ doc.fileName }}</h4>
+            <div class="document-info">
+              <div class="document-icon">📄</div>
+              <div class="document-details">
+                <div class="document-name">{{ doc.fileName }}</div>
                 <div class="document-meta">
-                  <span class="meta-item">
-                    <i class="pi pi-calendar"></i>
-                    {{ doc.createdAt | date:'short' }}
-                  </span>
-                  <span *ngIf="doc.versionNumber" class="meta-item">
-                    <i class="pi pi-code-branch"></i>
-                    Version {{ doc.versionNumber }}
-                  </span>
-                  <span *ngIf="doc.isCurrent" class="meta-item current-badge">
-                    <i class="pi pi-check-circle"></i>
-                    Current
-                  </span>
+                  <span *ngIf="doc.versionNumber">Version {{ doc.versionNumber }}</span>
+                  <span *ngIf="doc.isCurrent" class="current-badge">Current</span>
+                  <span *ngIf="doc.createdAt">{{ doc.createdAt | date:'short' }}</span>
                 </div>
               </div>
             </div>
             <div class="document-actions">
               <button
                 (click)="viewDocument(doc)"
-                class="btn-primary"
+                class="btn-icon"
                 type="button"
-                title="View Document"
+                title="View"
               >
-                <i class="pi pi-eye"></i>
-                View
+                👁️
               </button>
               <button
                 (click)="downloadDocument(doc)"
-                class="btn-secondary"
+                class="btn-icon"
                 type="button"
-                title="Download Document"
+                title="Download"
               >
-                <i class="pi pi-download"></i>
-                Download
+                ⬇️
               </button>
             </div>
           </div>
@@ -118,15 +100,14 @@
       </div>
     </div>
 
-    <!-- Empty State -->
     <div *ngIf="filteredDocuments.length === 0 && !isLoading" class="empty-state">
       <div class="empty-state-content">
         <i class="pi pi-file" style="font-size: 4rem; color: #9ca3af; margin-bottom: 16px;"></i>
         <h3>No Documents Found</h3>
-        <p *ngIf="searchTerm || selectedTaskId">
+        <p *ngIf="activeSearchTerm || selectedTaskId">
           No documents match your search criteria. Try adjusting your filters.
         </p>
-        <p *ngIf="!searchTerm && !selectedTaskId">
+        <p *ngIf="!activeSearchTerm && !selectedTaskId">
           You haven't uploaded any documents yet. Upload documents from your tasks page.
         </p>
       </div>

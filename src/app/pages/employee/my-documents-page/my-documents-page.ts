@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
@@ -10,11 +10,12 @@ import { EmployeeTask } from '../../../interfaces/employeetask.interface';
 import { LoadingSpinner } from '../../../shared/loading-spinner/loading-spinner';
 import { BackButtonComponent } from '../../../shared/back-button/back-button.component';
 import { ToastService } from '../../../services/toast.service';
+import { finalize } from 'rxjs/operators';
 
 @Component({
   selector: 'app-my-documents-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, LoadingSpinner, BackButtonComponent],
+  imports: [CommonModule, FormsModule, RouterModule],
   templateUrl: './my-documents-page.html',
   styleUrl: './my-documents-page.css'
 })
@@ -23,6 +24,7 @@ export class MyDocumentsPage implements OnInit {
   private taskService = inject(EmployeeTaskService);
   private authService = inject(AuthService);
   private toastService = inject(ToastService);
+  private cdr = inject(ChangeDetectorRef);
 
   documents: Document[] = [];
   tasks: EmployeeTask[] = [];
@@ -30,6 +32,7 @@ export class MyDocumentsPage implements OnInit {
   error: string | null = null;
   currentUserId: number | null = null;
   searchTerm: string = '';
+  activeSearchTerm: string = '';
   selectedTaskId: number | null = null;
 
   ngOnInit(): void {
@@ -46,57 +49,77 @@ export class MyDocumentsPage implements OnInit {
   loadData(): void {
     if (!this.currentUserId) {
       this.isLoading = false;
+      setTimeout(() => this.cdr.detectChanges(), 0);
       return;
     }
 
     this.isLoading = true;
     this.error = null;
+    this.documents = []; 
+    this.tasks = []; 
+    setTimeout(() => this.cdr.detectChanges(), 0);
 
-    // Load tasks first, then documents for those tasks
-    this.taskService.getByEmployee(this.currentUserId).subscribe({
-      next: (tasks: any) => {
-        console.log('My Documents - Tasks response:', tasks);
-        
-        // Handle different response formats
-        if (Array.isArray(tasks)) {
-          this.tasks = tasks;
-        } else if (tasks && typeof tasks === 'object') {
-          if (Array.isArray(tasks.data)) {
-            this.tasks = tasks.data;
-          } else if (Array.isArray(tasks.items)) {
-            this.tasks = tasks.items;
-          } else if (Array.isArray(tasks.tasks)) {
-            this.tasks = tasks.tasks;
+    this.taskService.getByEmployee(this.currentUserId)
+      .pipe(
+        finalize(() => {
+          setTimeout(() => {
+            this.isLoading = false;
+            this.cdr.detectChanges();
+          }, 0);
+        })
+      )
+      .subscribe({
+        next: (tasks: any) => {
+          console.log('My Documents - Tasks response:', tasks);
+          
+          if (Array.isArray(tasks)) {
+            this.tasks = tasks;
+          } else if (tasks && typeof tasks === 'object') {
+            if (Array.isArray(tasks.data)) {
+              this.tasks = tasks.data;
+            } else if (Array.isArray(tasks.items)) {
+              this.tasks = tasks.items;
+            } else if (Array.isArray(tasks.tasks)) {
+              this.tasks = tasks.tasks;
+            }
           }
-        }
 
-        // Load documents for all tasks
-        this.loadDocuments();
-      },
-      error: (err: any) => {
-        console.error('My Documents - Failed to load tasks:', err);
-        this.error = 'Failed to load tasks';
-        this.isLoading = false;
-      }
-    });
+          setTimeout(() => {
+            this.cdr.detectChanges();
+            this.loadDocuments();
+          }, 0);
+        },
+        error: (err: any) => {
+          console.error('My Documents - Failed to load tasks:', err);
+          this.error = 'Failed to load tasks';
+          this.isLoading = false;
+          setTimeout(() => this.cdr.detectChanges(), 0);
+        }
+      });
   }
 
   loadDocuments(): void {
     if (this.tasks.length === 0) {
       this.isLoading = false;
+      setTimeout(() => this.cdr.detectChanges(), 0);
       return;
     }
 
+    this.documents = []; 
     let completedRequests = 0;
     const totalRequests = this.tasks.length;
 
-    // Load documents for each task
+    if (totalRequests === 0) {
+      this.isLoading = false;
+      setTimeout(() => this.cdr.detectChanges(), 0);
+      return;
+    }
+
     this.tasks.forEach((task: EmployeeTask) => {
       this.documentService.getByTask(task.id).subscribe({
         next: (docs: any) => {
           console.log(`My Documents - Documents for task ${task.id}:`, docs);
           
-          // Handle different response formats
           let docList: Document[] = [];
           if (Array.isArray(docs)) {
             docList = docs;
@@ -110,7 +133,6 @@ export class MyDocumentsPage implements OnInit {
             }
           }
 
-          // Add task title to each document
           docList.forEach(doc => {
             doc.employeeTaskTitle = task.title || 'Untitled Task';
           });
@@ -120,6 +142,10 @@ export class MyDocumentsPage implements OnInit {
           completedRequests++;
           if (completedRequests === totalRequests) {
             this.isLoading = false;
+            setTimeout(() => {
+              this.cdr.markForCheck();
+              this.cdr.detectChanges();
+            }, 0);
           }
         },
         error: (err: any) => {
@@ -127,17 +153,22 @@ export class MyDocumentsPage implements OnInit {
           completedRequests++;
           if (completedRequests === totalRequests) {
             this.isLoading = false;
+            setTimeout(() => this.cdr.detectChanges(), 0);
           }
         }
       });
     });
   }
 
+  onSearch(): void {
+    this.activeSearchTerm = this.searchTerm;
+  }
+
   get filteredDocuments(): Document[] {
     let filtered = this.documents;
 
-    if (this.searchTerm) {
-      const term = this.searchTerm.toLowerCase();
+    if (this.activeSearchTerm) {
+      const term = this.activeSearchTerm.toLowerCase();
       filtered = filtered.filter(doc =>
         doc.fileName.toLowerCase().includes(term) ||
         (doc.employeeTaskTitle?.toLowerCase() || '').includes(term)
@@ -197,7 +228,6 @@ export class MyDocumentsPage implements OnInit {
   }
 
   viewDocument(doc: Document): void {
-    // Open PDF in new tab
     this.documentService.getPdfBlob(doc.id).subscribe({
       next: (blob: Blob) => {
         const url = window.URL.createObjectURL(blob);
@@ -212,7 +242,16 @@ export class MyDocumentsPage implements OnInit {
 
   clearFilters(): void {
     this.searchTerm = '';
+    this.activeSearchTerm = '';
     this.selectedTaskId = null;
   }
+
+  resetTaskSearch(): void {
+    this.searchTerm = '';
+    this.activeSearchTerm = '';
+    this.selectedTaskId = null;
+    this.loadData();
+  }
+
 }
 

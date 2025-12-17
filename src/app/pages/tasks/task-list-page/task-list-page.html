@@ -1,30 +1,26 @@
 <div class="task-list-container">
   <div class="page-header">
-    <!-- <h1>Tasks</h1> -->
-    <!-- <a *ngIf="isHR || isAdmin" routerLink="/tasks/create" class="btn-primary">
-      <span>➕</span>
-      <span>Create Task</span>
-    </a> -->
   </div>
 
-  <!-- Task Templates Section (HR/Admin only) -->
   <div *ngIf="isHR || isAdmin" class="templates-section">
     <div class="section-header">
       <h2>Task Templates</h2>
-      <a routerLink="/task-templates/create" class="btn-primary btn-small" title="Add Task Template">
+      <a routerLink="/task-templates/create" class="btn-primary" title="Add Task Template">
         <span>➕</span>
         <span>Add Task Template</span>
       </a>
     </div>
 
-    <!-- Template Search -->
     <div class="template-search-bar">
       <input
         type="text"
         [(ngModel)]="templateSearchTerm"
+        (keyup.enter)="onTemplateSearch()"
         placeholder="Search templates..."
         class="search-input"
       />
+      <button (click)="onTemplateSearch()" class="btn-search">Search</button>
+      <button (click)="resetTemplateSearch()" class="btn-reset">Reset</button>
     </div>
 
     <!-- Templates List -->
@@ -37,6 +33,13 @@
         <div class="template-header">
           <h3>{{ template.name }}</h3>
           <div class="template-actions">
+            <button
+              (click)="showTemplateDetails(template)"
+              class="btn-icon btn-view"
+              title="View Template Details"
+            >
+              👁️
+            </button>
             <a
               [routerLink]="['/task-templates', template.id, 'edit']"
               class="btn-icon btn-edit"
@@ -72,16 +75,13 @@
     </div>
 
     <div *ngIf="!isLoadingTemplates && filteredTemplates.length === 0" class="empty-templates">
-      <p *ngIf="templateSearchTerm">No templates match your search.</p>
-      <p *ngIf="!templateSearchTerm">No task templates yet. Create one to get started.</p>
+      <p *ngIf="activeTemplateSearchTerm">No templates match your search.</p>
+      <p *ngIf="!activeTemplateSearchTerm">No task templates yet. Create one to get started.</p>
     </div>
   </div>
 
-  <!-- Tasks Section -->
   <div class="tasks-section">
     
-
-    <!-- Search and Filters -->
   <div class="filters-section">
   <div class="section-header">
     <h2>Tasks</h2>
@@ -102,6 +102,7 @@
         class="search-input"
       />
       <button (click)="onSearch()" class="btn-search">Search</button>
+      <button (click)="resetTaskSearch()" class="btn-reset">Reset</button>
     </div>
 
     <div class="filter-chips">
@@ -118,12 +119,10 @@
     </div>
   </div>
 
-  <!-- Error Message -->
   <div *ngIf="error" class="error-message">
     {{ error }}
   </div>
 
-  <!-- Loading State -->
   <app-loading-spinner *ngIf="isLoading" />
 
   <!-- Task List -->
@@ -139,7 +138,8 @@
           <app-task-status-badge [status]="task.status"></app-task-status-badge>
         </div>
         <div class="task-actions">
-          <a [routerLink]="['/tasks', task.id]" class="btn-icon" title="View">👁️</a>
+          <button (click)="showTaskDetails(task)" class="btn-icon" title="View Details">👁️</button>
+          <a *ngIf="isHR || isAdmin" [routerLink]="['/tasks', task.id]" class="btn-icon btn-edit" title="Edit">✏️</a>
           <button
             *ngIf="task.status !== 3 && task.status !== 5"
             (click)="markAsCompleted(task.id)"
@@ -228,6 +228,7 @@
     [draggable]="false"
     [resizable]="false"
     header="Complete Task"
+    [blockScroll]="true"
     (onHide)="closeCompleteDialog()"
   >
     <div class="dialog-content">
@@ -260,7 +261,6 @@
     </ng-template>
   </p-dialog>
 
-  <!-- Reopen Task Dialog -->
   <p-dialog 
     [(visible)]="showReopenDialog" 
     [modal]="true" 
@@ -298,6 +298,152 @@
         (onClick)="confirmReopenTask()"
         [style]="{'background': '#f59e0b', 'border': 'none'}"
       ></p-button>
+    </ng-template>
+  </p-dialog>
+
+  <p-dialog 
+    [(visible)]="showTemplateDialog" 
+    [modal]="true" 
+    [style]="{width: '700px', maxWidth: '95vw'}"
+    [closable]="true"
+    [draggable]="false"
+    [resizable]="false"
+    header="Task Template Details"
+    [blockScroll]="true"
+    (onHide)="closeTemplateDialog()"
+  >
+    <div *ngIf="selectedTemplate" class="template-details-dialog">
+      <div class="detail-section">
+        <h3>Template Information</h3>
+        <div class="detail-grid">
+          <div class="detail-item">
+            <label>Template Name:</label>
+            <span>{{ selectedTemplate.name }}</span>
+          </div>
+          <div class="detail-item full-width">
+            <label>Description:</label>
+            <span>{{ selectedTemplate.description || 'N/A' }}</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="detail-section">
+        <h3>Template Settings</h3>
+        <div class="detail-grid">
+          <div class="detail-item">
+            <label>Status:</label>
+            <span [class.active-text]="selectedTemplate.isActive" [class.inactive-text]="!selectedTemplate.isActive">
+              {{ selectedTemplate.isActive ? 'Active' : 'Inactive' }}
+            </span>
+          </div>
+          <div class="detail-item">
+            <label>Requires Document:</label>
+            <span>{{ selectedTemplate.requiresDocument ? 'Yes' : 'No' }}</span>
+          </div>
+          <div class="detail-item">
+            <label>Default Due Days:</label>
+            <span>{{ selectedTemplate.defaultDueDays || 'Not set' }}</span>
+          </div>
+          <div class="detail-item">
+            <label>Task Count:</label>
+            <span>{{ selectedTemplate.taskCount || 0 }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    
+    <ng-template pTemplate="footer">
+      <div style="display: flex; justify-content: flex-end; gap: 8px;">
+        <p-button 
+          label="Close" 
+          icon="pi pi-times" 
+          (onClick)="closeTemplateDialog()" 
+          [outlined]="true"
+        ></p-button>
+      </div>
+    </ng-template>
+  </p-dialog>
+
+  <p-dialog 
+    [(visible)]="showTaskDialog" 
+    [modal]="true" 
+    [style]="{width: '800px', maxWidth: '95vw'}"
+    [closable]="true"
+    [draggable]="false"
+    [resizable]="false"
+    header="Task Details"
+    [blockScroll]="true"
+    (onHide)="closeTaskDialog()"
+  >
+    <div *ngIf="selectedTask" class="task-details-dialog">
+      <div class="detail-section">
+        <h3>Task Information</h3>
+        <div class="detail-grid">
+          <div class="detail-item">
+            <label>Task Title:</label>
+            <span>{{ selectedTask.title }}</span>
+          </div>
+          <div class="detail-item">
+            <label>Status:</label>
+            <span><app-task-status-badge [status]="selectedTask.status"></app-task-status-badge></span>
+          </div>
+          <div class="detail-item" *ngIf="isHR || isAdmin">
+            <label>Employee:</label>
+            <span>{{ selectedTask.employeeName }}</span>
+          </div>
+          <div class="detail-item">
+            <label>Task Template:</label>
+            <span>{{ selectedTask.taskTemplateName }}</span>
+          </div>
+          <div class="detail-item full-width" *ngIf="selectedTask.description">
+            <label>Description:</label>
+            <span>{{ selectedTask.description }}</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="detail-section">
+        <h3>Timeline</h3>
+        <div class="detail-grid">
+          <div class="detail-item" *ngIf="selectedTask.dueDate">
+            <label>Due Date:</label>
+            <span>{{ selectedTask.dueDate | date:'mediumDate' }}</span>
+          </div>
+          <div class="detail-item" *ngIf="selectedTask.completedAt">
+            <label>Completed At:</label>
+            <span>{{ selectedTask.completedAt | date:'short' }}</span>
+          </div>
+          <div class="detail-item" *ngIf="selectedTask.createdAt">
+            <label>Created At:</label>
+            <span>{{ selectedTask.createdAt | date:'short' }}</span>
+          </div>
+          <div class="detail-item" *ngIf="selectedTask.updatedAt">
+            <label>Last Updated:</label>
+            <span>{{ selectedTask.updatedAt | date:'short' }}</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="detail-section" *ngIf="selectedTask.documentCount && selectedTask.documentCount > 0">
+        <h3>Documents</h3>
+        <div class="detail-grid">
+          <div class="detail-item">
+            <label>Document Count:</label>
+            <span>{{ selectedTask.documentCount }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    
+    <ng-template pTemplate="footer">
+      <div style="display: flex; justify-content: flex-end; gap: 8px;">
+        <p-button 
+          label="Close" 
+          icon="pi pi-times" 
+          (onClick)="closeTaskDialog()" 
+          [outlined]="true"
+        ></p-button>
+      </div>
     </ng-template>
   </p-dialog>
 </div>

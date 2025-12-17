@@ -210,7 +210,6 @@ p {
   line-height: 1.5;
   border-radius: var(--radius-md);
   border: none;
-  cursor: pointer;
   transition: all 0.2s ease;
   font-family: inherit;
   letter-spacing: -0.01em;
@@ -240,10 +239,8 @@ p {
 
 .btn:disabled {
   opacity: 0.5;
-  cursor: not-allowed;
 }
 
-/* Cards */
 .card {
   background: white;
   border-radius: var(--radius-lg);
@@ -258,7 +255,6 @@ p {
   border-color: var(--gray-300);
 }
 
-/* Inputs - Reduced */
 .input {
   width: 100%;
   padding: 0.5rem 0.75rem;    /* 8px 12px */

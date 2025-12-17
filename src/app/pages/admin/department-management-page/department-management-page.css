@@ -2,6 +2,177 @@
   padding: 0;
 }
 
+.dialog-content {
+  padding: 1.5rem 0;
+}
+
+.dialog-text {
+  font-size: 1.125rem;
+  color: #374151;
+  line-height: 1.6;
+  margin: 0;
+  font-weight: 500;
+}
+
+:host ::ng-deep .p-dialog {
+  z-index: 10000 !important;
+  background: white !important;
+}
+
+:host ::ng-deep .p-dialog .p-dialog-content {
+  background: white !important;
+  padding: 0 !important;
+}
+
+:host ::ng-deep .p-dialog .p-dialog-header {
+  background: white !important;
+  border-bottom: 1px solid #e5e7eb !important;
+  padding: 20px 24px !important;
+}
+
+:host ::ng-deep .p-dialog .p-dialog-header .p-dialog-title {
+  font-size: 24px !important;
+  font-weight: 700 !important;
+  color: #111827 !important;
+}
+
+:host ::ng-deep .p-dialog-mask {
+  z-index: 9999 !important;
+}
+
+.department-form-modal {
+  padding: 24px;
+}
+
+.department-form-modal .form-section {
+  margin-bottom: 32px;
+}
+
+.department-form-modal .form-section h2 {
+  font-size: 18px;
+  font-weight: 600;
+  color: #111827;
+  margin: 0 0 20px 0;
+  padding-bottom: 12px;
+  border-bottom: 2px solid #e5e7eb;
+}
+
+.department-form-modal .form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  margin-bottom: 20px;
+}
+
+.department-form-modal .form-group {
+  display: flex;
+  flex-direction: column;
+}
+
+.department-form-modal .form-group label {
+  font-size: 14px;
+  font-weight: 500;
+  color: #111827;
+  margin-bottom: 8px;
+}
+
+.department-form-modal .required {
+  color: #dc2626;
+}
+
+.department-form-modal .form-input {
+  padding: 10px 12px;
+  border: 1.5px solid #d1d5db;
+  border-radius: 8px;
+  font-size: 14px;
+  font-family: inherit;
+  color: #111827;
+  background: white;
+  transition: all 0.2s;
+  width: 100%;
+}
+
+.department-form-modal .form-input:focus {
+  outline: none;
+  border-color: #348aeb;
+  box-shadow: 0 0 0 3px rgba(52, 138, 235, 0.1);
+}
+
+.department-form-modal .form-input:disabled {
+  background: #f3f4f6;
+  opacity: 0.6;
+}
+
+.department-form-modal .form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 32px;
+  padding-top: 24px;
+  border-top: 1px solid #e5e7eb;
+}
+
+.department-form-modal .btn-secondary {
+  padding: 10px 20px;
+  background: transparent;
+  border: 1.5px solid #d1d5db;
+  border-radius: 8px;
+  color: #111827;
+  font-size: 14px;
+  font-weight: 600;
+  transition: all 0.2s;
+  font-family: inherit;
+}
+
+.department-form-modal .btn-secondary:hover {
+  background: #f3f4f6;
+  border-color: #9ca3af;
+}
+
+.department-form-modal .btn-primary {
+  padding: 10px 20px;
+  background: #348aeb;
+  border: none;
+  border-radius: 8px;
+  color: white;
+  font-size: 14px;
+  font-weight: 600;
+  transition: all 0.2s;
+  font-family: inherit;
+}
+
+.department-form-modal .btn-primary:hover:not(:disabled) {
+  background: #5ea0ed;
+  transform: translateY(-1px);
+  box-shadow: 0 2px 8px rgba(52, 138, 235, 0.3);
+}
+
+.department-form-modal .btn-primary:disabled {
+  opacity: 0.6;
+}
+
+.department-form-modal .checkbox-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  color: #111827;
+  margin-top: 28px;
+}
+
+.department-form-modal .checkbox-label input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  accent-color: #348aeb;
+}
+
+@media (max-width: 768px) {
+  .department-form-modal .form-row {
+    grid-template-columns: 1fr;
+  }
+}
+
 .page-header {
   display: flex;
   justify-content: space-between;
@@ -37,7 +208,6 @@
   text-decoration: none;
   font-size: 14px;
   font-weight: 600;
-  cursor: pointer;
   transition: all 0.2s;
   font-family: inherit;
 }
@@ -87,7 +257,6 @@
   border-radius: 8px;
   font-size: 14px;
   font-weight: 600;
-  cursor: pointer;
   transition: all 0.2s;
   font-family: inherit;
 }
@@ -105,7 +274,6 @@
   color: #111827;
   font-size: 14px;
   font-weight: 600;
-  cursor: pointer;
   transition: all 0.2s;
   font-family: inherit;
   display: flex;
@@ -121,7 +289,6 @@
 
 .btn-refresh:disabled {
   opacity: 0.5;
-  cursor: not-allowed;
 }
 
 .error-message {
@@ -144,22 +311,22 @@
 
 .departments-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
   gap: 20px;
 }
 
 .department-card {
-  background: rgba(255, 255, 255, 0.8);
-  backdrop-filter: blur(10px);
+  background: white;
+  border: 1px solid #E5E7EB;
   border-radius: 12px;
   padding: 20px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
-  transition: all 0.2s;
+  transition: transform 0.2s, box-shadow 0.2s;
 }
 
 .department-card:hover {
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
   transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
 }
 
 .department-header {
@@ -172,10 +339,18 @@
 .department-icon {
   font-size: 32px;
   flex-shrink: 0;
+  width: 56px;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #F3F4F6;
+  border-radius: 8px;
 }
 
 .department-info {
   flex: 1;
+  min-width: 0;
 }
 
 .department-info h3 {
@@ -183,12 +358,14 @@
   font-weight: 600;
   color: #111827;
   margin: 0 0 4px 0;
+  letter-spacing: -0.01em;
 }
 
 .employee-count {
   font-size: 14px;
-  color: #6b7280;
+  color: #6B7280;
   margin: 0;
+  font-weight: 500;
 }
 
 .status-badge {
@@ -196,6 +373,7 @@
   border-radius: 6px;
   font-size: 12px;
   font-weight: 600;
+  white-space: nowrap;
 }
 
 .status-badge.status-active {
@@ -224,7 +402,6 @@
   border-radius: 6px;
   font-size: 13px;
   font-weight: 500;
-  cursor: pointer;
   transition: all 0.2s;
   font-family: inherit;
 }
@@ -314,7 +491,6 @@
   border: none;
   font-size: 28px;
   color: #6b7280;
-  cursor: pointer;
   padding: 0;
   width: 32px;
   height: 32px;
@@ -371,13 +547,11 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  cursor: pointer;
 }
 
 .checkbox-label input[type="checkbox"] {
   width: 18px;
   height: 18px;
-  cursor: pointer;
   accent-color: #348aeb;
 }
 
@@ -396,7 +570,6 @@
   border: 1.5px solid #d1d5db;
   border-radius: 8px;
   color: #111827;
-  cursor: pointer;
   font-size: 14px;
   font-weight: 600;
   transition: all 0.2s;

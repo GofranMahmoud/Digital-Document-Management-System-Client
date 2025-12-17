@@ -1,7 +1,8 @@
 <div class="employee-form-container">
   <div class="form-header">
-    <h1>{{ isEditMode ? 'Edit Employee' : 'Add New Employee' }}</h1>
-    <button (click)="cancel()" class="btn-cancel">Cancel</button>
+    <div class="header-left">
+      <h1>{{ isEditMode ? 'Edit Employee' : 'Add New Employee' }}</h1>
+    </div>
   </div>
 
   <div *ngIf="error" class="error-message">

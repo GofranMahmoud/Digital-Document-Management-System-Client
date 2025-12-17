@@ -26,7 +26,6 @@
   border: 1px solid #d1d5db;
   border-radius: 8px;
   color: #111827;
-  cursor: pointer;
   font-size: 14px;
   font-weight: 500;
   transition: all 0.2s;
@@ -59,7 +58,6 @@
   border: none;
   border-radius: 8px;
   color: white;
-  cursor: pointer;
   font-size: 14px;
   font-weight: 600;
   transition: all 0.2s;
@@ -142,6 +140,30 @@
   font-weight: 500;
   color: #111827;
   margin-bottom: 8px;
+}
+
+.form-input {
+  padding: 10px 12px;
+  border: 1.5px solid #d1d5db;
+  border-radius: 8px;
+  font-size: 14px;
+  font-family: inherit;
+  color: #111827;
+  background: white;
+  transition: all 0.2s;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.form-input:focus {
+  outline: none;
+  border-color: #348aeb;
+  box-shadow: 0 0 0 3px rgba(52, 138, 235, 0.1);
+}
+
+.form-input:disabled {
+  background: #f3f4f6;
+  opacity: 0.6;
 }
 
 .form-display {
@@ -261,6 +283,20 @@
 /* Actions Section */
 .action-buttons {
   display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.action-buttons-left {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.action-buttons-right {
+  display: flex;
   gap: 12px;
   flex-wrap: wrap;
 }
@@ -273,7 +309,6 @@
   border: none;
   border-radius: 8px;
   color: white;
-  cursor: pointer;
   font-size: 14px;
   font-weight: 600;
   transition: all 0.2s;
@@ -302,13 +337,195 @@
 
 /* Dialog Styles */
 .dialog-content {
-  padding: 10px 0;
+  padding: 20px 0;
 }
 
 .dialog-content p {
   margin-bottom: 16px;
   color: #4b5563;
   font-size: 14px;
+}
+
+/* Dialog Body Styles */
+.dialog-body {
+  padding: 0;
+}
+
+.dialog-text {
+  font-size: 15px;
+  color: #374151;
+  line-height: 1.6;
+  margin: 0 0 24px 0;
+  font-weight: 400;
+}
+
+.dialog-form-group {
+  margin-bottom: 0;
+}
+
+.dialog-form-group label {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  color: #111827;
+  margin-bottom: 8px;
+}
+
+.dialog-textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1.5px solid #d1d5db;
+  border-radius: 8px;
+  font-size: 14px;
+  font-family: inherit;
+  color: #111827;
+  background: white;
+  transition: all 0.2s;
+  resize: vertical;
+  min-height: 100px;
+  box-sizing: border-box;
+}
+
+.dialog-textarea:focus {
+  outline: none;
+  border-color: #348aeb;
+  box-shadow: 0 0 0 3px rgba(52, 138, 235, 0.1);
+}
+
+.dialog-hint {
+  display: block;
+  font-size: 12px;
+  color: #6b7280;
+  margin-top: 6px;
+  font-style: italic;
+}
+
+
+/* Upload Document Dialog - Match Template Details Dialog Style */
+.upload-document-dialog {
+  padding: 20px;
+  background: white;
+  min-height: 200px;
+}
+
+.upload-document-dialog .detail-section {
+  margin-bottom: 24px;
+  padding: 16px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid #E5E7EB;
+  background: white;
+  border-radius: 6px;
+}
+
+.upload-document-dialog .detail-section:last-child {
+  border-bottom: none;
+  margin-bottom: 0;
+}
+
+.upload-document-dialog .detail-section h3 {
+  font-size: 16px;
+  font-weight: 600;
+  color: #1F2937;
+  margin: 0 0 16px 0;
+}
+
+.upload-document-dialog .detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
+}
+
+.upload-document-dialog .detail-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.upload-document-dialog .detail-item.full-width {
+  grid-column: 1 / -1;
+}
+
+.upload-document-dialog .detail-item label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #6B7280;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 8px;
+}
+
+.upload-document-dialog .detail-item span {
+  font-size: 14px;
+  color: #1F2937;
+  font-weight: 400;
+  background: white;
+  padding: 4px 0;
+}
+
+.dialog-file-input {
+  padding: 10px 12px;
+  border: 1.5px solid #d1d5db;
+  border-radius: 8px;
+  font-size: 14px;
+  font-family: inherit;
+  color: #111827;
+  background: white;
+  transition: all 0.2s;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.dialog-file-input:focus {
+  outline: none;
+  border-color: #348aeb;
+  box-shadow: 0 0 0 3px rgba(52, 138, 235, 0.1);
+}
+
+/* PrimeNG Dialog Styling */
+::ng-deep .p-dialog .p-dialog-content {
+  background: white !important;
+  padding: 0 !important;
+}
+
+::ng-deep .p-dialog {
+  background: white !important;
+  border-radius: 12px !important;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15) !important;
+}
+
+::ng-deep .p-dialog .p-dialog-header {
+  background: white !important;
+  border-bottom: 1px solid #E5E7EB !important;
+  padding: 20px 24px !important;
+  border-radius: 12px 12px 0 0 !important;
+}
+
+::ng-deep .p-dialog .p-dialog-header .p-dialog-title {
+  font-size: 20px !important;
+  font-weight: 700 !important;
+  color: #111827 !important;
+}
+
+::ng-deep .p-dialog .p-dialog-header-icon {
+  color: #6B7280 !important;
+  width: 2rem !important;
+  height: 2rem !important;
+}
+
+::ng-deep .p-dialog .p-dialog-header-icon:hover {
+  background: #F3F4F6 !important;
+  color: #111827 !important;
+}
+
+::ng-deep .p-dialog .p-dialog-footer {
+  background: white !important;
+  border-top: 1px solid #E5E7EB !important;
+  padding: 16px 24px !important;
+  border-radius: 0 0 12px 12px !important;
+}
+
+::ng-deep .p-dialog .p-dialog-content {
+  padding: 24px !important;
 }
 
 .dialog-content .form-group {
@@ -370,18 +587,31 @@
   font-size: 12px;
 }
 
+.document-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .btn-icon {
   background: none;
   border: none;
-  cursor: pointer;
   font-size: 18px;
-  padding: 4px;
+  padding: 4px 8px;
   transition: transform 0.2s;
   color: #348aeb;
 }
 
 .btn-icon:hover {
   transform: scale(1.2);
+}
+
+.btn-icon.btn-delete {
+  color: #dc2626;
+}
+
+.btn-icon.btn-delete:hover {
+  color: #b91c1c;
 }
 
 .btn-secondary {
@@ -393,7 +623,6 @@
   border: 1.5px solid #d1d5db;
   border-radius: 8px;
   color: #111827;
-  cursor: pointer;
   font-size: 14px;
   font-weight: 600;
   transition: all 0.2s;
@@ -415,7 +644,6 @@
   border: none;
   border-radius: 8px;
   color: white;
-  cursor: pointer;
   font-size: 14px;
   font-weight: 600;
   transition: all 0.2s;
@@ -430,7 +658,6 @@
 
 .btn-primary:disabled {
   opacity: 0.6;
-  cursor: not-allowed;
 }
 
 .empty-state {

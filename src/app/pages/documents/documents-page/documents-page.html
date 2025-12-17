@@ -14,15 +14,17 @@
   <app-loading-spinner *ngIf="isLoading" />
 
   <div *ngIf="!isLoading" class="documents-content">
-    <!-- Filters Section -->
     <div class="filters-section">
       <div class="search-bar">
         <input
           type="text"
           [(ngModel)]="searchTerm"
+          (keyup.enter)="applyFilters()"
           placeholder="Search by employee name, email, task, or document name..."
           class="search-input"
         />
+        
+        <button (click)="applyFilters()" class="btn-search">Search</button>
         <button (click)="resetFilters()" class="btn-reset">Reset</button>
       </div>
 
@@ -50,7 +52,6 @@
       </div>
     </div>
 
-    <!-- Documents List -->
     <div *ngIf="filteredGroupedDocuments.length > 0" class="documents-list">
       <div *ngFor="let group of filteredGroupedDocuments" class="document-group">
         <div class="group-header">
@@ -116,7 +117,6 @@
   </div>
 </div>
 
-<!-- PDF Viewer Dialog -->
 <p-dialog
   [(visible)]="showPdfViewer"
   [modal]="true"
@@ -130,7 +130,6 @@
   </div>
 </p-dialog>
 
-<!-- Comment Dialog -->
 <p-dialog
   [(visible)]="showCommentDialog"
   [modal]="true"

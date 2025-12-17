@@ -32,9 +32,8 @@ export class UserFormPage implements OnInit {
   isSaving = false;
   error: string | null = null;
   success: string | null = null;
-  existingUser: User | null = null; // Store existing user data for updates
+  existingUser: User | null = null; 
 
-  // Form fields
   email: string = '';
   password: string = '';
   displayName: string = '';
@@ -42,13 +41,11 @@ export class UserFormPage implements OnInit {
   isActive: boolean = true;
   isManualPassword = false;
 
-  // Dropdowns
   roles: Role[] = [];
 
   ngOnInit(): void {
     this.loadRoles();
     
-    // Check if editing
     this.route.params.subscribe(params => {
       if (params['id']) {
         this.userId = +params['id'];
@@ -61,7 +58,6 @@ export class UserFormPage implements OnInit {
   loadRoles(): void {
     this.roleService.getAll().subscribe({
       next: (roles) => {
-        // Filter to show HR role for creating HR users
         this.roles = roles.filter(r => r.name === 'HR' || r.name === 'Admin');
       },
       error: (err) => {
@@ -76,7 +72,7 @@ export class UserFormPage implements OnInit {
     this.isLoading = true;
     this.userService.getById(this.userId).subscribe({
       next: (user: User) => {
-        this.existingUser = user; // Store for later use in update
+        this.existingUser = user;
         this.email = user.email;
         this.displayName = user.displayName || `${user.firstName} ${user.lastName}`;
         this.roleId = user.roleId ?? null;
@@ -102,7 +98,6 @@ export class UserFormPage implements OnInit {
         generated += charset[array[i] % charset.length];
       }
     } else {
-      // Fallback for non-crypto environments
       for (let i = 0; i < length; i++) {
         generated += charset[Math.floor(Math.random() * charset.length)];
       }
@@ -116,7 +111,6 @@ export class UserFormPage implements OnInit {
     this.error = null;
     this.success = null;
 
-    // Validation
     if (!this.email || !this.displayName) {
       this.toastService.error('Please fill in all required fields');
       return;
@@ -138,7 +132,6 @@ export class UserFormPage implements OnInit {
     const createdBy = currentUser?.userId || null;
 
     if (this.isEditMode && this.userId && this.existingUser) {
-      // Update existing user - preserve all employee fields
       const updateDto: UpdateUser = {
         firstName: this.existingUser.firstName,
         secondName: this.existingUser.secondName,
@@ -172,23 +165,22 @@ export class UserFormPage implements OnInit {
       return;
     }
 
-    // Create new user (HR/Admin) - provide default values for required employee fields
-    // Extract name from displayName for HR/Admin users
+   
     const nameParts = this.displayName.trim().split(' ');
     const firstName = nameParts[0] || 'User';
     const lastName = nameParts.length > 1 ? nameParts.slice(1).join(' ') : 'Name';
     
     const createDto: CreateUser = {
       firstName: firstName,
-      secondName: '', // Not required for HR/Admin, but interface requires it
-      thirdName: '', // Not required for HR/Admin, but interface requires it
+      secondName: '', 
+      thirdName: '', 
       lastName: lastName,
       email: this.email,
       password: this.password,
-      phoneNumber: '', // Not required for HR/Admin, but interface requires it
+      phoneNumber: '', 
       displayName: this.displayName,
-      hireDate: new Date().toISOString().split('T')[0], // Use today's date as default
-      departmentId: null, // HR/Admin might not have a department
+      hireDate: new Date().toISOString().split('T')[0], 
+      departmentId: null, 
       roleId: this.roleId || null,
       status: EmployeeStatus.Active,
       createdBy: createdBy
@@ -201,7 +193,6 @@ export class UserFormPage implements OnInit {
         setTimeout(() => {
           this.router.navigate(['/admin/users']);
         }, 1500);
-        // Note: Backend should send email with credentials
       },
       error: (err) => {
         console.error('Error creating user:', err);
@@ -222,7 +213,6 @@ export class UserFormPage implements OnInit {
   }
 
   onPasswordInput(): void {
-    // If user types manually, mark as manual entry
     this.isManualPassword = true;
   }
 

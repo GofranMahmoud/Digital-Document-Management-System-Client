@@ -26,15 +26,12 @@ export class ChangePasswordPage implements OnInit {
   error: string = '';
 
   ngOnInit(): void {
-    // Check if user must change password
     const currentUser = this.authService.getCurrentUser();
     if (!currentUser) {
-      // Not authenticated, redirect to login
       this.router.navigate(['/auth/login']);
       return;
     }
     
-    // If user doesn't need to change password, redirect to dashboard
     if (!this.authService.mustChangePassword()) {
       this.redirectToDashboard(currentUser.roleName);
     }
@@ -81,7 +78,6 @@ export class ChangePasswordPage implements OnInit {
   onSubmit(): void {
     this.error = '';
     
-    // Validation
     if (!this.currentPassword || !this.newPassword || !this.confirmPassword) {
       this.error = 'Please fill in all fields';
       this.toastService.error('Please fill in all fields');
@@ -107,7 +103,6 @@ export class ChangePasswordPage implements OnInit {
       return;
     }
 
-    // Check password policy: at least one uppercase, one lowercase, one number, one special char
     if (!this.hasUpperCase(this.newPassword) || !this.hasLowerCase(this.newPassword) || 
         !this.hasNumber(this.newPassword) || !this.hasSpecialChar(this.newPassword)) {
       this.error = 'Password must contain at least one uppercase letter, one lowercase letter, one number, and one special character.';
@@ -117,7 +112,6 @@ export class ChangePasswordPage implements OnInit {
 
     this.isChanging = true;
 
-    // Send current password (temporary password for first login, or existing password for regular change)
     const changePasswordRequest: ChangePasswordRequest = {
       currentPassword: this.currentPassword,
       newPassword: this.newPassword,
@@ -129,7 +123,6 @@ export class ChangePasswordPage implements OnInit {
         this.isChanging = false;
         this.toastService.success('Password changed successfully. You can now access the system.');
         
-        // Get current user to redirect based on role
         const currentUser = this.authService.getCurrentUser();
         setTimeout(() => {
           this.redirectToDashboard(currentUser?.roleName);
@@ -141,23 +134,15 @@ export class ChangePasswordPage implements OnInit {
         
         let errorMessage = 'Failed to change password';
         
-        // Handle different error status codes as per API documentation
         if (err.status === 0) {
           errorMessage = 'Cannot connect to server. Please check if the backend API is running.';
         } else if (err.status === 400) {
-          // Bad Request - Invalid model state or password validation failed
-          // API returns: { "message": "Current password is incorrect." } OR
-          // { "message": "New password must be at least 8 characters long." } OR
-          // { "message": "Password must contain at least one uppercase letter, one lowercase letter, one number, and one special character." }
-          errorMessage = err.error?.message || 'Invalid current password or password does not meet requirements';
+         
         } else if (err.status === 401) {
-          // Unauthorized - Invalid authentication token
           errorMessage = 'Invalid authentication token. Please log in again.';
         } else if (err.status === 500) {
-          // Internal Server Error
           errorMessage = 'Server error. Please contact support if the problem persists.';
         } else if (err.error?.message) {
-          // Use backend error message if available
           errorMessage = err.error.message;
         } else if (err.message) {
           errorMessage = err.message;

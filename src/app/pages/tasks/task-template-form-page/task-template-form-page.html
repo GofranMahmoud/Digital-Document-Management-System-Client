@@ -2,8 +2,9 @@
   <app-loading-spinner [visible]="isLoading" message="Loading template..." />
   
   <div class="form-header">
-    <h1>{{ isEditMode ? 'Edit Task Template' : 'Create New Task Template' }}</h1>
-    <button (click)="cancel()" class="btn-cancel">Cancel</button>
+    <div class="header-left">
+      <h1>{{ isEditMode ? 'Edit Task Template' : 'Create New Task Template' }}</h1>
+    </div>
   </div>
 
   <div *ngIf="error" class="error-message">
@@ -24,7 +25,7 @@
           name="name"
           required
           class="form-input"
-          placeholder="Enter template name (e.g., 'Upload ID Copy')"
+          placeholder="Enter template name"
         />
       </div>
 
@@ -71,6 +72,23 @@
           <span>Requires Document Upload</span>
         </label>
         <small class="form-hint">Check if tasks created from this template require employees to upload a document.</small>
+      </div>
+
+      <div class="form-group">
+        <label for="requiredDocumentCount">Required Number of Documents</label>
+        <input
+          type="number"
+          id="requiredDocumentCount"
+          [(ngModel)]="requiredDocumentCount"
+          name="requiredDocumentCount"
+          class="form-input"
+          min="0"
+          placeholder="0 = optional, 1 or more = exact number required"
+        />
+        <small class="form-hint">
+          If this value is 0 or empty, document upload is optional.
+          If it is 1 or more, employees must upload exactly that many documents to complete the task.
+        </small>
       </div>
 
       <div class="form-group" *ngIf="isEditMode">

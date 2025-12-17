@@ -4,13 +4,12 @@ import { AuthGuard } from './guards/auth.guard';
 import { RoleGuard } from './guards/role.guard';
 import { UserRole } from './interfaces/user.interface';
 
-// Import all page components
 import { HrDashboardPage } from './pages/dashboard/hr-dashboard-page/hr-dashboard-page';
 import { EmployeeDashboardPage } from './pages/dashboard/employee-dashboard-page/employee-dashboard-page';
 import { AdminDashboardPage } from './pages/dashboard/admin-dashboard-page/admin-dashboard-page';
 import { EmployeeListPage } from './pages/employee/employee-list-page/employee-list-page';
 import { EmployeeFormPage } from './pages/employee/employee-form-page/employee-form-page';
-import { EmployeeDetailPage } from './pages/employee/employee-detail-page/employee-detail-page';
+// import { EmployeeDetailPage } from './pages/employee/employee-detail-page/employee-detail-page';
 import { TaskListPage } from './pages/tasks/task-list-page/task-list-page';
 import { TaskFormPage } from './pages/tasks/task-form-page/task-form-page';
 import { TaskDetailPage } from './pages/tasks/task-detail-page/task-detail-page';
@@ -37,10 +36,9 @@ export const routes: Routes = [
   {
     path: 'auth/change-password',
     loadComponent: () => import('./pages/auth/change-password-page/change-password-page').then(m => m.ChangePasswordPage),
-    canActivate: [AuthGuard], // Allow access even if mustChangePassword is true
+    canActivate: [AuthGuard], 
   },
 
-  // Protected routes with layout
   {
     path: '',
     component: AppLayout,
@@ -79,12 +77,12 @@ export const routes: Routes = [
         canActivate: [RoleGuard],
         data: { allowedRoles: [UserRole.HR, UserRole.Admin] },
       },
-      {
-        path: 'employees/:id',
-        component: EmployeeDetailPage,
-        canActivate: [RoleGuard],
-        data: { allowedRoles: [UserRole.HR, UserRole.Admin] },
-      },
+      // {
+      //   path: 'employees/:id',
+      //   component: EmployeeDetailPage,
+      //   canActivate: [RoleGuard],
+      //   data: { allowedRoles: [UserRole.HR, UserRole.Admin] },
+      // },
       {
         path: 'employees/:id/edit',
         component: EmployeeFormPage,
@@ -202,7 +200,6 @@ export const routes: Routes = [
     ],
   },
 
-  // Catch all - redirect to login
   {
     path: '**',
     redirectTo: '/auth/login',

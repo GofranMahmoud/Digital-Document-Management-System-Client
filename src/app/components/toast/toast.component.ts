@@ -36,6 +36,7 @@ import { ToastService, Toast } from '../../services/toast.service';
       flex-direction: column;
       gap: 12px;
       max-width: 400px;
+      pointer-events: none;
     }
 
     .toast {
@@ -46,9 +47,9 @@ import { ToastService, Toast } from '../../services/toast.service';
       background: white;
       border-radius: 8px;
       box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-      cursor: pointer;
       animation: slideIn 0.3s ease-out;
       min-width: 300px;
+      pointer-events: auto;
     }
 
     @keyframes slideIn {
@@ -117,7 +118,6 @@ import { ToastService, Toast } from '../../services/toast.service';
       border: none;
       font-size: 24px;
       color: #6b7280;
-      cursor: pointer;
       padding: 0;
       width: 24px;
       height: 24px;
@@ -141,7 +141,7 @@ export class ToastComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     this.subscription = this.toastService.toasts$.subscribe(toast => {
       this.toasts.push(toast);
-      const duration = 3000; // Fixed duration of 3000ms for all toasts
+      const duration = toast.duration || 3000; 
       setTimeout(() => {
         this.remove(toast.id);
       }, duration);

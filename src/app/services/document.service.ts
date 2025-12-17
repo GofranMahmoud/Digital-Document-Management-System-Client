@@ -44,6 +44,12 @@ export class DocumentService {
     return this.callServer.PostWithFormData(`Document/upload`, formData);
   }
 
+  reuploadPdf(documentId: number, file: File): Observable<Document> {
+    const formData = new FormData();
+    formData.append('file', file);
+    return this.callServer.PostWithFormData(`Document/${documentId}/reupload`, formData);
+  }
+
   getPdfBlob(documentId: number): Observable<Blob> {
     return this.callServer.GetBlob(`Document/${documentId}/download`);
   }

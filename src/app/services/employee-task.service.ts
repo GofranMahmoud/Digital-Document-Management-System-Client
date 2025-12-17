@@ -48,12 +48,19 @@ export class EmployeeTaskService {
   }
 
   reopenTask(id: number, reason?: string | null): Observable<EmployeeTask> {
-    const dto: ReopenTaskDto = { reason: reason || null };
+    const dto: ReopenTaskDto = {
+      Reason: (reason && reason.trim()) ? reason.trim() : ''
+    };
+    console.log('ReopenTask - Sending DTO:', dto);
     return this.callServer.Patch(`EmployeeTask/${id}/reopen`, [dto]);
   }
 
   markAsCompleted(id: number, notes?: string | null): Observable<EmployeeTask> {
-    const dto: CompleteTaskDto = { notes: notes || null };
+
+    const dto: CompleteTaskDto = {
+      Notes: (notes && notes.trim()) ? notes.trim() : ''
+    };
+    console.log('MarkAsCompleted - Sending DTO:', dto);
     return this.callServer.Patch(`EmployeeTask/${id}/complete`, [dto]);
   }
 

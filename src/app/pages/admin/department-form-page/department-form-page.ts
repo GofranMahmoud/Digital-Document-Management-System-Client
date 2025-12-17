@@ -6,12 +6,11 @@ import { DepartmentService } from '../../../services/department.service';
 import { Department, CreateDepartment, UpdateDepartment } from '../../../interfaces/department.interface';
 import { AuthService } from '../../../services/auth.service';
 import { ToastService } from '../../../services/toast.service';
-import { BackButtonComponent } from '../../../shared/back-button/back-button.component';
 
 @Component({
   selector: 'app-department-form-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, BackButtonComponent],
+  imports: [CommonModule, FormsModule, RouterModule],
   templateUrl: './department-form-page.html',
   styleUrl: './department-form-page.css'
 })
@@ -28,12 +27,10 @@ export class DepartmentFormPage implements OnInit {
   isSaving = false;
   error: string | null = null;
 
-  // Form fields
   departmentName: string = '';
   isActive: boolean = true;
 
   ngOnInit(): void {
-    // Check if editing
     this.route.params.subscribe(params => {
       if (params['id']) {
         this.departmentId = +params['id'];
@@ -75,7 +72,6 @@ export class DepartmentFormPage implements OnInit {
     const createdBy = currentUser?.userId || null;
 
     if (this.isEditMode && this.departmentId) {
-      // Update
       const updateDto: UpdateDepartment = {
         name: this.departmentName.trim(),
         isActive: this.isActive
@@ -96,7 +92,6 @@ export class DepartmentFormPage implements OnInit {
         }
       });
     } else {
-      // Create
       const createDto: CreateDepartment = {
         name: this.departmentName.trim(),
         createdBy: createdBy

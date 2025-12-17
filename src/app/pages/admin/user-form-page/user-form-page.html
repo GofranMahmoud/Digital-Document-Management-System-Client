@@ -1,9 +1,5 @@
 <div class="user-form-container">
   <div class="form-header">
-    <button (click)="cancel()" class="btn-back">
-      <span>←</span>
-      <span>Back</span>
-    </button>
     <h1>{{ isEditMode ? 'Edit User' : 'Add New HR User' }}</h1>
   </div>
 
@@ -42,7 +38,6 @@
         />
       </div>
 
-      <!-- Password field for new users with generate button -->
       <div class="form-group" *ngIf="!isEditMode">
         <label for="password">Password <span class="required">*</span></label>
         <div class="password-input-container">
@@ -80,7 +75,6 @@
         </p>
       </div>
 
-      <!-- Edit mode password -->
       <div class="form-group" *ngIf="isEditMode">
         <label for="password">New Password (leave blank to keep current)</label>
         <input
